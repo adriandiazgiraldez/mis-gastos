@@ -3093,6 +3093,12 @@
             }
           });
 
+          itemsDiaOrdenados.sort((a, b) => {
+            const nomA = a.esGrupo ? (a.empresa || "").toString().trim() : (idxConcepto !== -1 ? (a.fila[idxConcepto] || "").toString().trim() : "");
+            const nomB = b.esGrupo ? (b.empresa || "").toString().trim() : (idxConcepto !== -1 ? (b.fila[idxConcepto] || "").toString().trim() : "");
+            return nomA.localeCompare(nomB, "es", { sensitivity: "base" });
+          });
+
           let contadorSub = 0;
           itemsDiaOrdenados.forEach(item => {
             if (!item.esGrupo || item.filas.length === 1) {
@@ -6747,19 +6753,22 @@
       const guardado = getVal("favicon") || iconosGuardados[getVal("concepto").toUpperCase()] || "";
       document.getElementById("form-url-icono").value = guardado.startsWith("url:") ? guardado.slice(4) : "";
 
-      // Restaurar estado editable de cantidad y ocultar bloque de intereses ECI
+      // Restaurar estado editable de cantidad y comprobar si tiene desglose ECI guardado
       const inputCantEdit = document.getElementById("form-cantidad");
       if (inputCantEdit) {
         inputCantEdit.readOnly = false;
         inputCantEdit.classList.add("bg-slate-50", "focus:bg-white");
         inputCantEdit.classList.remove("bg-slate-100", "text-slate-500", "cursor-not-allowed");
       }
-      const toggleECI = document.getElementById("toggle-intereses-eci");
-      if (toggleECI) toggleECI.checked = false;
-      const blqECI = document.getElementById("bloque-intereses-eci");
-      if (blqECI) blqECI.classList.add("hidden");
+      const empEditUpper = (getVal("empresa") + " " + getVal("concepto")).toUpperCase();
+      const esECIEdit = empEditUpper.includes("CORTE ING") || empEditUpper.includes("ECI");
       const btnECI = document.getElementById("btn-toggle-intereses-eci");
-      if (btnECI) btnECI.classList.add("hidden");
+      if (btnECI) btnECI.classList.toggle("hidden", !esECIEdit);
+
+      const precioProdGuardado = getVal("precio producto").replace(/[€\s]/g, "").replace(",", ".");
+      const interesesGuardados = getVal("interes").replace(/[€\s]/g, "").replace(",", ".");
+      const toggleECI = document.getElementById("toggle-intereses-eci");
+      const blqECI = document.getElementById("bloque-intereses-eci");
 
       // Cargar Fecha del Pago exacta registrada en la hoja antes del toggle
       const fechaPagoRaw = getVal("fecha");
@@ -6781,7 +6790,8 @@
       document.getElementById("bloque-opciones-recurrencia").classList.add("hidden");
       const contCuotaEdit = document.getElementById("contenedor-form-cuota");
       if (contCuotaEdit) contCuotaEdit.classList.remove("hidden");
-      const valColorOriginal = (getVal("etiqueta") || getVal("color") || "").toLowerCase().trim();
+
+      const valColorOriginal = (getVal("etiqueta") || getVal("etiquetas") || getVal("color") || "").toLowerCase().trim();
       const mapaTraduccion = {
         "yellow": "amarillo",
         "orange": "naranja",
@@ -6790,7 +6800,22 @@
         "blue": "azul",
         "purple": "morado"
       };
-      seleccionarEtiquetaColor(mapaTraduccion[valColorOriginal] || valColorOriginal);
+      const colorFinalCargar = mapaTraduccion[valColorOriginal] || valColorOriginal || (esECIEdit ? "rojo" : "");
+
+      if (esECIEdit && (precioProdGuardado || interesesGuardados)) {
+        if (document.getElementById("form-eci-base")) document.getElementById("form-eci-base").value = precioProdGuardado;
+        if (document.getElementById("form-eci-intereses")) document.getElementById("form-eci-intereses").value = interesesGuardados;
+        if (toggleECI) toggleECI.checked = true;
+        toggleCamposInteresesECI(true);
+      } else {
+        if (document.getElementById("form-eci-base")) document.getElementById("form-eci-base").value = "";
+        if (document.getElementById("form-eci-intereses")) document.getElementById("form-eci-intereses").value = "";
+        if (toggleECI) toggleECI.checked = false;
+        if (blqECI) blqECI.classList.add("hidden");
+      }
+
+      // Asegurar que el color quede marcado y seleccionado siempre al final
+      seleccionarEtiquetaColor(colorFinalCargar);
 
       document.body.classList.add("overflow-hidden");
       document.getElementById("modal-gasto").classList.remove("hidden");
@@ -7082,6 +7107,9 @@
         // Cambiar periodicidad a Gasto Puntual para mostrar Nº Cuotas
         document.getElementById("form-periodicidad").value = "Gasto Puntual";
         actualizarCamposRecurrencia();
+
+        // Seleccionar por defecto la etiqueta roja de Gasto Puntual
+        seleccionarEtiquetaColor("rojo");
 
         // Sombrear Cantidad en gris (solo lectura)
         inputCant.readOnly = true;
@@ -7471,6 +7499,8 @@
 
             filasLote.push({
               favicon: valorFavicon,
+              color: colorEtiqueta,
+              etiqueta: colorEtiqueta,
               concepto: conceptoGuardar,
               categoria: document.getElementById("form-categoria").value.trim(),
               empresa: document.getElementById("form-empresa").value.trim(),
@@ -7485,6 +7515,8 @@
               periodicidad: periodicidad === "Gasto Puntual" ? "Mensual" : periodicidad,
               cuota: strCuota,
               notas: document.getElementById("form-notas").value.trim(),
+              precioProducto: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-base")?.value || "") : "",
+              intereses: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-intereses")?.value || "") : "",
               pdfBase64: pdfBase64,
               imgBase64: imgBase64,
               imgMime: fileImg ? fileImg.type : ""
@@ -7516,6 +7548,8 @@
         periodicidad: (periodicidad === "Gasto Puntual" && filasLote.length > 0) ? "Mensual" : periodicidad,
         cuota: cuotaFinalPrimerRegistro,
         notas: document.getElementById("form-notas").value.trim(),
+        precioProducto: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-base")?.value || "") : "",
+        intereses: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-intereses")?.value || "") : "",
         pdfBase64: pdfBase64,
         imgBase64: imgBase64,
         imgMime: fileImg ? fileImg.type : "",
@@ -7581,9 +7615,11 @@
                   periodicidad: getColVal(fRest, "periodicidad") || "Gasto Puntual",
                   cuota: getColVal(fRest, "cuota"),
                   notas: getColVal(fRest, "nota"),
-                  color: getColVal(fRest, "etiqueta") || getColVal(fRest, "color"),
-                  etiqueta: getColVal(fRest, "etiqueta") || getColVal(fRest, "color"),
-                  favicon: getColVal(fRest, "favicon")
+                  color: colorEtiqueta,
+                  etiqueta: colorEtiqueta,
+                  favicon: getColVal(fRest, "favicon"),
+                  precioProducto: payload.precioProducto,
+                  intereses: payload.intereses
                 })
               });
             }));
