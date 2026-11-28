@@ -3017,11 +3017,32 @@
         });
 
         let lineaHoyPuesta = false;
+        let ultimoAnoMostrado = null;
 
         fechasOrdenadas.forEach((claveFecha, idxClave) => {
           const grupoDia = mapaPorFecha[claveFecha];
           const peso = pesoDia(grupoDia.dia);
           const fechaTitulo = formatearFechaCabecera(grupoDia.dia, grupoDia.mesTexto, grupoDia.ano);
+
+          // Si hay una búsqueda activa o registros de múltiples años, mostrar separador centrado con el Año
+          const hayBusquedaActiva = !!document.getElementById("buscador-gastos")?.value.trim();
+          const filtroAnoVacio = !document.getElementById("filtro-ano")?.value;
+          const anoActualFila = grupoDia.ano ? grupoDia.ano.toString() : "";
+
+          if ((hayBusquedaActiva || filtroAnoVacio) && anoActualFila && anoActualFila !== ultimoAnoMostrado) {
+            ultimoAnoMostrado = anoActualFila;
+            bloque += `
+              <div class="flex items-center justify-center my-4 select-none">
+                <div class="flex items-center gap-3 w-full max-w-xs justify-center">
+                  <div class="h-px bg-slate-300 flex-1"></div>
+                  <span class="px-3.5 py-1 text-xs font-black text-slate-700 bg-slate-200/90 border border-slate-300 rounded-full shadow-2xs tracking-wider">
+                    ${anoActualFila}
+                  </span>
+                  <div class="h-px bg-slate-300 flex-1"></div>
+                </div>
+              </div>
+            `;
+          }
 
           // Línea temporal "HOY" en recibos no pagados (solo en el mes actual)
           if (!esPagados && esMesYAnioActual && !lineaHoyPuesta && peso >= diaHoyNumero) {
