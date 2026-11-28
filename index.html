@@ -7409,6 +7409,7 @@
         leerArchivoComoBase64(fileImg)
       ]);
 
+      const colorEtiqueta = document.getElementById("form-color-etiqueta").value;
       const formId = document.getElementById("form-id").value;
       const periodicidad = document.getElementById("form-periodicidad").value;
       const mesInicialTexto = document.getElementById("form-mes").value;
@@ -7524,8 +7525,6 @@
           }
         }
       }
-
-      const colorEtiqueta = document.getElementById("form-color-etiqueta").value;
 
       const payload = {
         favicon: valorFavicon,
