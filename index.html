@@ -7041,6 +7041,14 @@
         const fechaContable = new Date(ahora.getFullYear(), mesCompraIdx + 2, 1);
         document.getElementById("form-mes").value = MESES_LISTA[fechaContable.getMonth()];
         document.getElementById("form-ano").value = fechaContable.getFullYear().toString();
+
+        // Último día del mes posterior al de la compra (ej. 31/12/2026)
+        const ultimoDiaMesPago = new Date(ahora.getFullYear(), mesCompraIdx + 2, 0);
+        const yyyyP = ultimoDiaMesPago.getFullYear();
+        const mmP = String(ultimoDiaMesPago.getMonth() + 1).padStart(2, "0");
+        const ddP = String(ultimoDiaMesPago.getDate()).padStart(2, "0");
+        document.getElementById("form-dia").value = ultimoDiaMesPago.getDate();
+        document.getElementById("form-fecha-pago").value = `${yyyyP}-${mmP}-${ddP}`;
       }
     }
 
@@ -7441,13 +7449,21 @@
             const numCuotaIter = cuotaNumActual + k;
             const strCuota = cuotaTotalDenominador ? `${numCuotaIter}/${cuotaTotalDenominador}` : `${numCuotaIter}`;
 
+            const empLote = document.getElementById("form-empresa").value.trim();
+            const esECILote = empLote.toUpperCase().includes("CORTE ING") || empLote.toUpperCase().includes("ECI");
+            let fechaPagoIter = k === 0 ? document.getElementById("form-fecha-pago").value : "";
+            if (esECILote) {
+              const ultDiaMesAnt = new Date(anoIter, mesIdxIter, 0);
+              fechaPagoIter = `${ultDiaMesAnt.getFullYear()}-${String(ultDiaMesAnt.getMonth() + 1).padStart(2, "0")}-${String(ultDiaMesAnt.getDate()).padStart(2, "0")}`;
+            }
+
             filasLote.push({
               favicon: valorFavicon,
               concepto: conceptoGuardar,
               categoria: document.getElementById("form-categoria").value.trim(),
-              empresa: document.getElementById("form-empresa").value.trim(),
+              empresa: empLote,
               pagado: k === 0 ? document.getElementById("form-pagado").value : "NO",
-              fechaPago: k === 0 ? document.getElementById("form-fecha-pago").value : "",
+              fechaPago: fechaPagoIter,
               dia: document.getElementById("form-dia").value,
               cantidad: (document.getElementById("toggle-intereses-eci")?.checked && document.getElementById("form-eci-cuota-mensual")?.value)
                 ? document.getElementById("form-eci-cuota-mensual").value
