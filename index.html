@@ -2804,6 +2804,26 @@
 
       // Obtener la fecha real del recibo (priorizando Fecha de Pago si existe; si no, día previsto + mes + año)
       const obtenerInfoFechaFila = (fila) => {
+        const conFila = idxConcepto !== -1 ? (fila[idxConcepto] || "").toString().trim().toUpperCase() : "";
+        const empFila = idxEmpresa !== -1 ? (fila[idxEmpresa] || "").toString().trim().toUpperCase() : "";
+        const esECIoBBVA = conFila.includes("CORTE ING") || empFila.includes("CORTE ING") || conFila.includes("ECI") || empFila.includes("ECI") || conFila.includes("BBVA") || empFila.includes("BBVA");
+
+        if (esECIoBBVA) {
+          const mesTexto = idxMes !== -1 ? (fila[idxMes] || "").toString().trim().toUpperCase() : mesActualTexto;
+          const mesIdx = MESES_LISTA.indexOf(mesTexto) !== -1 ? MESES_LISTA.indexOf(mesTexto) : ahoraMomento.getMonth();
+          const anoNum = idxAno !== -1 ? (parseInt(fila[idxAno], 10) || ahoraMomento.getFullYear()) : ahoraMomento.getFullYear();
+          const ultDiaMesAnt = new Date(anoNum, mesIdx, 0);
+          const a = ultDiaMesAnt.getFullYear();
+          const m = ultDiaMesAnt.getMonth();
+          const d = ultDiaMesAnt.getDate();
+          return {
+            dia: d,
+            mesIdx: m,
+            ano: a,
+            clave: `${a}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+          };
+        }
+
         const valFechaPago = idxFechaPago !== -1 ? (fila[idxFechaPago] || "").toString().trim() : "";
         if (valFechaPago) {
           let partes = null;
@@ -7449,21 +7469,13 @@
             const numCuotaIter = cuotaNumActual + k;
             const strCuota = cuotaTotalDenominador ? `${numCuotaIter}/${cuotaTotalDenominador}` : `${numCuotaIter}`;
 
-            const empLote = document.getElementById("form-empresa").value.trim();
-            const esECILote = empLote.toUpperCase().includes("CORTE ING") || empLote.toUpperCase().includes("ECI");
-            let fechaPagoIter = k === 0 ? document.getElementById("form-fecha-pago").value : "";
-            if (esECILote) {
-              const ultDiaMesAnt = new Date(anoIter, mesIdxIter, 0);
-              fechaPagoIter = `${ultDiaMesAnt.getFullYear()}-${String(ultDiaMesAnt.getMonth() + 1).padStart(2, "0")}-${String(ultDiaMesAnt.getDate()).padStart(2, "0")}`;
-            }
-
             filasLote.push({
               favicon: valorFavicon,
               concepto: conceptoGuardar,
               categoria: document.getElementById("form-categoria").value.trim(),
-              empresa: empLote,
+              empresa: document.getElementById("form-empresa").value.trim(),
               pagado: k === 0 ? document.getElementById("form-pagado").value : "NO",
-              fechaPago: fechaPagoIter,
+              fechaPago: k === 0 ? document.getElementById("form-fecha-pago").value : "",
               dia: document.getElementById("form-dia").value,
               cantidad: (document.getElementById("toggle-intereses-eci")?.checked && document.getElementById("form-eci-cuota-mensual")?.value)
                 ? document.getElementById("form-eci-cuota-mensual").value
