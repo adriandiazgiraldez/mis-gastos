@@ -1963,9 +1963,13 @@
         <input type="hidden" id="ing-ano">
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
+          <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de Ingreso *</label>
-            <input type="text" id="ing-tipo" required placeholder="Ej. Nómina, Venta, Otro..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <input type="text" id="ing-tipo" required autocomplete="off"
+              onfocus="mostrarDropdownTiposIngreso()" oninput="filtrarDropdownTiposIngreso()"
+              placeholder="Ej. Nómina, Venta, Extra..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <div id="dropdown-ing-tipos" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
           <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Empresa / Origen *</label>
@@ -9158,8 +9162,9 @@
         document.getElementById("ing-url-icono").value = "";
         document.getElementById("ing-file-pdf").value = "";
         document.getElementById("texto-ing-pdf").textContent = "Adjuntar PDF";
-        seleccionarEtiquetaColorIngreso("");
         actualizarFechaIngreso();
+        // Asignar por defecto el color azul a Nómina
+        aplicarColorPredeterminadoIngreso("Nómina");
       }
 
       document.body.classList.add("overflow-hidden");
@@ -9180,6 +9185,86 @@
       document.getElementById("ing-dia-semana").value = dias[fecha.getDay()];
       document.getElementById("ing-mes").value = MESES_LISTA[m - 1];
       document.getElementById("ing-ano").value = y;
+    }
+const MAPA_COLORES_TIPO_INGRESO = {
+      "NOMINA": "azul",
+      "NÓMINA": "azul",
+      "PAGA EXTRA": "verde",
+      "VENTA": "naranja",
+      "ALQUILER": "morado",
+      "INTERESES": "amarillo",
+      "DIVIDENDOS": "verde",
+      "DEVOLUCION": "azul",
+      "DEVOLUCIÓN": "azul"
+    };
+
+    function obtenerColorPredeterminadoIngreso(tipoTexto) {
+      const t = (tipoTexto || "").trim().toUpperCase();
+      const guardados = JSON.parse(localStorage.getItem("mis_gastos_colores_ingresos") || "{}");
+      return guardados[t] || MAPA_COLORES_TIPO_INGRESO[t] || "";
+    }
+
+    function aplicarColorPredeterminadoIngreso(tipoTexto) {
+      const color = obtenerColorPredeterminadoIngreso(tipoTexto);
+      if (color) {
+        seleccionarEtiquetaColorIngreso(color);
+      }
+    }
+
+    function mostrarDropdownTiposIngreso() {
+      filtrarDropdownTiposIngreso();
+      document.getElementById("dropdown-ing-tipos").classList.remove("hidden");
+    }
+
+    function filtrarDropdownTiposIngreso() {
+      const idxTipo = headersSeccionActual.findIndex(h => h.toLowerCase().includes("tipo"));
+      const dropdown = document.getElementById("dropdown-ing-tipos");
+      if (idxTipo === -1 || !dropdown) return;
+
+      const filtro = (document.getElementById("ing-tipo").value || "").toLowerCase().trim();
+      const predefinidos = ["Nómina", "Paga Extra", "Venta", "Alquiler", "Intereses", "Dividendos", "Devolución", "Bizum", "Regalo"];
+      const enHoja = filasSeccionActual.map(f => (f[idxTipo] || "").toString().trim()).filter(Boolean);
+
+      // Listado ordenado alfabéticamente ascendente (A-Z)
+      const unicos = [...new Set([...predefinidos, ...enHoja])]
+        .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+      const filtrados = filtro ? unicos.filter(t => t.toLowerCase().includes(filtro)) : unicos;
+      if (filtrados.length === 0) {
+        dropdown.innerHTML = `<div class="px-3.5 py-2 text-xs text-slate-400">Nuevo tipo: "${document.getElementById("ing-tipo").value}"</div>`;
+        return;
+      }
+
+      const coloresHexBadge = {
+        "azul": "bg-sky-500",
+        "verde": "bg-emerald-500",
+        "amarillo": "bg-amber-400",
+        "naranja": "bg-orange-500",
+        "rojo": "bg-rose-500",
+        "morado": "bg-purple-500"
+      };
+
+      dropdown.innerHTML = filtrados.map(tipo => {
+        const seguro = tipo.replace(/'/g, "\\'");
+        const colPredet = obtenerColorPredeterminadoIngreso(tipo);
+        const bolitaColor = colPredet && coloresHexBadge[colPredet] 
+          ? `<span class="w-2.5 h-2.5 rounded-full ${coloresHexBadge[colPredet]} shrink-0"></span>` 
+          : `<i class="fa-solid fa-receipt text-slate-400 text-[10px] shrink-0"></i>`;
+
+        return `<button type="button" onclick="seleccionarTipoIngresoDropdown('${seguro}')" class="w-full text-left px-3.5 py-2 text-xs text-slate-800 hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+          <div class="flex items-center gap-2 truncate">
+            ${bolitaColor}
+            <span class="truncate font-medium">${tipo}</span>
+          </div>
+          ${colPredet ? `<span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">${colPredet}</span>` : ""}
+        </button>`;
+      }).join("");
+    }
+
+    function seleccionarTipoIngresoDropdown(valor) {
+      document.getElementById("ing-tipo").value = valor;
+      document.getElementById("dropdown-ing-tipos").classList.add("hidden");
+      aplicarColorPredeterminadoIngreso(valor);
     }
 
     function mostrarDropdownEmpresasIngreso() {
@@ -9234,6 +9319,11 @@
       if (inp && drp && !inp.contains(e.target) && !drp.contains(e.target)) {
         drp.classList.add("hidden");
       }
+      const inpTipo = document.getElementById("ing-tipo");
+      const drpTipo = document.getElementById("dropdown-ing-tipos");
+      if (inpTipo && drpTipo && !inpTipo.contains(e.target) && !drpTipo.contains(e.target)) {
+        drpTipo.classList.add("hidden");
+      }
     });
 
     async function abrirPdfIngreso(valor) {
@@ -9269,6 +9359,12 @@
       const urlRawIng = (document.getElementById("ing-url-icono").value || "").trim();
       const favIng = urlRawIng ? "url:" + urlRawIng.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0] : "";
       const colorIng = document.getElementById("ing-color-etiqueta").value;
+      const tipoIngresoTexto = document.getElementById("ing-tipo").value.trim();
+      if (colorIng && tipoIngresoTexto) {
+        const guardadosColores = JSON.parse(localStorage.getItem("mis_gastos_colores_ingresos") || "{}");
+        guardadosColores[tipoIngresoTexto.toUpperCase()] = colorIng;
+        localStorage.setItem("mis_gastos_colores_ingresos", JSON.stringify(guardadosColores));
+      }
       const filePdfIng = document.getElementById("ing-file-pdf").files[0];
       const pdfBase64Ing = await leerArchivoComoBase64(filePdfIng);
 
