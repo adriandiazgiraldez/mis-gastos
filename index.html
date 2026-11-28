@@ -1038,7 +1038,7 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div id="contenido-detalle" class="p-6 space-y-4 text-xs"></div>
+      <div id="contenido-detalle" class="p-6 space-y-4 text-xs overflow-y-auto max-h-[75dvh]"></div>
       <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
         <button type="button" id="btn-eliminar-detalle" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
           <i class="fa-regular fa-trash-can"></i> Eliminar
@@ -6312,6 +6312,123 @@
             <p class="text-xs text-amber-950 font-medium whitespace-pre-wrap leading-relaxed">${notas}</p>
           </div>
         `;
+      }
+
+      // Bloque Plan de Amortización (El Corte Inglés con cuotas)
+      const esECI = (empresa + " " + concepto).toUpperCase().includes("CORTE ING") || (empresa + " " + concepto).toUpperCase().includes("ECI");
+      const matchCuotaECI = (cuota || "").trim().match(/^(\d+)\/(\d+)$/);
+
+      if (esECI && matchCuotaECI) {
+        const totalCuotasSerie = matchCuotaECI[2];
+        const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
+        const idxEmp = headersGlobales.findIndex(h => h.toLowerCase().includes("empresa"));
+        const idxCuo = headersGlobales.findIndex(h => h.toLowerCase().includes("cuota"));
+        const idxCant = headersGlobales.findIndex(h => h.toLowerCase().includes("cantidad"));
+        const idxDia = headersGlobales.findIndex(h => h.toLowerCase().includes("día") || h.toLowerCase().includes("dia"));
+        const idxMes = headersGlobales.findIndex(h => h.toLowerCase().includes("mes"));
+        const idxAno = headersGlobales.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+        const idxFec = headersGlobales.findIndex(h => h.toLowerCase().includes("fecha") && !h.toLowerCase().includes("limite"));
+        const idxPag = headersGlobales.findIndex(h => h.toLowerCase().includes("pagado"));
+
+        const parseC = (f) => parseFloat(((idxCant !== -1 ? f[idxCant] : "0") || "0").toString().replace(/[€\s]/g, "").replace(",", ".")) || 0;
+        const importeActual = parseC(fila);
+
+        const cuotasSerie = filasGlobales.filter(f => {
+          const fCon = idxCon !== -1 ? (f[idxCon] || "").toString().trim().toUpperCase() : "";
+          const fEmp = idxEmp !== -1 ? (f[idxEmp] || "").toString().trim().toUpperCase() : "";
+          const fCuo = idxCuo !== -1 ? (f[idxCuo] || "").toString().trim() : "";
+          const m = fCuo.match(/^(\d+)\/(\d+)$/);
+          return fCon === concepto.toUpperCase() &&
+            fEmp === empresa.toUpperCase() &&
+            m && m[2] === totalCuotasSerie &&
+            Math.abs(parseC(f) - importeActual) < 0.05;
+        });
+
+        // Ordenar cronológicamente por Año, Mes y Día
+        cuotasSerie.sort((a, b) => {
+          const anoA = idxAno !== -1 ? parseInt(a[idxAno], 10) || 0 : 0;
+          const anoB = idxAno !== -1 ? parseInt(b[idxAno], 10) || 0 : 0;
+          if (anoA !== anoB) return anoA - anoB;
+          const mesA = idxMes !== -1 ? MESES_LISTA.indexOf((a[idxMes] || "").toString().trim().toUpperCase()) : 0;
+          const mesB = idxMes !== -1 ? MESES_LISTA.indexOf((b[idxMes] || "").toString().trim().toUpperCase()) : 0;
+          if (mesA !== mesB) return mesA - mesB;
+          const nA = parseInt(((a[idxCuo] || "").match(/^(\d+)/) || [0, 0])[1], 10);
+          const nB = parseInt(((b[idxCuo] || "").match(/^(\d+)/) || [0, 0])[1], 10);
+          return nA - nB;
+        });
+
+        // Quedarnos únicamente con el bloque exacto de N cuotas de esta compra
+        const nTotal = parseInt(totalCuotasSerie, 10);
+        const numActual = parseInt(matchCuotaECI[1], 10) || 1;
+        const idxEnSerie = cuotasSerie.indexOf(fila);
+        if (idxEnSerie !== -1 && cuotasSerie.length > nTotal) {
+          const inicio = Math.max(0, idxEnSerie - (numActual - 1));
+          cuotasSerie.splice(0, inicio);
+          cuotasSerie.splice(nTotal);
+        } else if (cuotasSerie.length > nTotal) {
+          cuotasSerie.splice(nTotal);
+        }
+
+        if (cuotasSerie.length > 0) {
+          const totalPlan = cuotasSerie.reduce((acc, f) => acc + parseC(f), 0);
+          const fmtE = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+          let acumulado = 0;
+
+          html += `
+            <div class="border border-emerald-700/30 rounded-2xl overflow-hidden shadow-2xs">
+              <div class="bg-[#00843D] text-white px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider flex items-center justify-between">
+                <span>Plan de Amortización</span>
+                <span class="text-emerald-100 font-semibold">${cuotasSerie.length} cuotas · Total ${fmtE(totalPlan)}</span>
+              </div>
+              <div class="overflow-x-auto bg-white">
+                <table class="w-full text-center text-[11px] border-collapse">
+                  <thead class="bg-emerald-50/70 text-emerald-900 border-b border-emerald-200 font-bold">
+                    <tr>
+                      <th class="py-2 px-2">Nº Venc.</th>
+                      <th class="py-2 px-2">Fecha</th>
+                      <th class="py-2 px-2">Cantidad Adeudada</th>
+                      <th class="py-2 px-2">Importe Recibo</th>
+                      <th class="py-2 px-2">Capital Pend.</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${cuotasSerie.map(f => {
+                      const numVenc = ((f[idxCuo] || "").match(/^(\d+)/) || ["", ""])[1];
+                      const imp = parseC(f);
+                      const adeudado = Math.max(0, totalPlan - acumulado);
+                      acumulado += imp;
+                      const pendiente = Math.max(0, totalPlan - acumulado);
+                      const esActual = (f[idxCuo] || "").toString().trim() === cuota.trim();
+                      const pagada = idxPag !== -1 && (f[idxPag] || "").toString().trim().toUpperCase() === "SI";
+
+                      let fechaStr = idxFec !== -1 ? (f[idxFec] || "").toString().trim() : "";
+                      if (!fechaStr) {
+                        const d = idxDia !== -1 ? String(parseInt(f[idxDia], 10) || 1).padStart(2, "0") : "01";
+                        const mIdx = idxMes !== -1 ? MESES_LISTA.indexOf((f[idxMes] || "").toString().trim().toUpperCase()) : 0;
+                        const mStr = String((mIdx !== -1 ? mIdx : 0) + 1).padStart(2, "0");
+                        const aStr = idxAno !== -1 ? (f[idxAno] || "").toString().trim() : "";
+                        fechaStr = `${d}/${mStr}/${aStr}`;
+                      } else if (fechaStr.includes("-")) {
+                        const p = fechaStr.split("-");
+                        if (p.length === 3 && p[0].length === 4) fechaStr = `${p[2]}/${p[1]}/${p[0]}`;
+                      }
+
+                      return `
+                        <tr class="${esActual ? 'bg-emerald-50/90 font-bold text-slate-900' : 'text-slate-700'}">
+                          <td class="py-2 px-2">${numVenc} ${pagada ? '<i class="fa-solid fa-check text-emerald-600 text-[9px] ml-0.5"></i>' : ''}</td>
+                          <td class="py-2 px-2 whitespace-nowrap">${fechaStr}</td>
+                          <td class="py-2 px-2 whitespace-nowrap">${fmtE(adeudado)}</td>
+                          <td class="py-2 px-2 whitespace-nowrap font-semibold">${fmtE(imp)}</td>
+                          <td class="py-2 px-2 whitespace-nowrap">${fmtE(pendiente)}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
       }
 
       // Bloque Destacado de Adjuntos (PDF / Captura)
