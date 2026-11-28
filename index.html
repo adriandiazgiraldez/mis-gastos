@@ -1765,6 +1765,9 @@
           <span id="visor-titulo" class="text-xs font-bold text-slate-800">Visualizador de Documento</span>
         </div>
         <div class="flex items-center gap-2.5">
+          <button type="button" onclick="togglePantallaCompletaVisor()" id="btn-visor-fullscreen" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition" title="Pantalla completa">
+            <i id="icono-visor-fullscreen" class="fa-solid fa-expand text-sm sm:text-base"></i>
+          </button>
           <button type="button" onclick="compartirDocumentoVisor()" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition" title="Compartir por WhatsApp, Email...">
             <i class="fa-solid fa-share-nodes text-base sm:text-lg"></i>
           </button>
@@ -6438,9 +6441,60 @@
       modal.classList.remove("hidden");
     }
 
+    function togglePantallaCompletaVisor() {
+      const modal = document.getElementById("modal-visor");
+      const tarjeta = modal?.querySelector("div.bg-white");
+      const icono = document.getElementById("icono-visor-fullscreen");
+      const btn = document.getElementById("btn-visor-fullscreen");
+      if (!modal || !tarjeta) return;
+
+      const estaMax = tarjeta.classList.contains("visor-max");
+
+      if (!estaMax) {
+        tarjeta.classList.add("visor-max", "!max-w-none", "!w-full", "!h-full", "!rounded-none");
+        modal.classList.add("!p-0");
+        if (icono) icono.className = "fa-solid fa-compress text-sm sm:text-base";
+        if (btn) btn.title = "Salir de pantalla completa";
+
+        if (modal.requestFullscreen) {
+          modal.requestFullscreen().catch(() => {});
+        } else if (modal.webkitRequestFullscreen) {
+          modal.webkitRequestFullscreen();
+        }
+      } else {
+        tarjeta.classList.remove("visor-max", "!max-w-none", "!w-full", "!h-full", "!rounded-none");
+        modal.classList.remove("!p-0");
+        if (icono) icono.className = "fa-solid fa-expand text-sm sm:text-base";
+        if (btn) btn.title = "Pantalla completa";
+
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      }
+    }
+
     function cerrarVisorAdjunto() {
       const modal = document.getElementById("modal-visor");
+      const tarjeta = modal?.querySelector("div.bg-white");
+      const icono = document.getElementById("icono-visor-fullscreen");
+      const btn = document.getElementById("btn-visor-fullscreen");
       const iframe = document.getElementById("visor-iframe");
+
+      if (tarjeta && tarjeta.classList.contains("visor-max")) {
+        tarjeta.classList.remove("visor-max", "!max-w-none", "!w-full", "!h-full", "!rounded-none");
+        modal.classList.remove("!p-0");
+        if (icono) icono.className = "fa-solid fa-expand text-sm sm:text-base";
+        if (btn) btn.title = "Pantalla completa";
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      }
+
       iframe.src = "";
       modal.classList.add("hidden");
       // Restaurar el scroll solo si el modal de detalle no sigue abierto
