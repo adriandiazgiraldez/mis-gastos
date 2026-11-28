@@ -3155,8 +3155,16 @@
               const sumaFmt = "-" + sumaGrupo.toFixed(2).replace(".", ",") + " €";
               const paletaCirculo = obtenerPaletaCirculo(item.empresa);
 
+              // Detectar si alguna fila del grupo tiene etiqueta de color para aplicarla a toda la tarjeta agrupada
+              const filaConColorGrupo = item.filas.find(f => {
+                const col = idxColor !== -1 ? (f[idxColor] || "").toString().trim().toLowerCase() : "";
+                return !!mapaColoresEtiquetaBorde[col];
+              });
+              const colorDetectadoGrupo = filaConColorGrupo && idxColor !== -1 ? (filaConColorGrupo[idxColor] || "").toString().trim().toLowerCase() : "";
+              const claseBordeContenedorGrupo = mapaColoresEtiquetaBorde[colorDetectadoGrupo] || "";
+
               bloque += `
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden ${claseBordeContenedorGrupo}">
                   <div onclick="toggleGrupoEmpresa('${grupoId}', '${claveGrupo}')" class="p-4 bg-slate-50/70 hover:bg-slate-100/60 transition cursor-pointer flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3.5 min-w-0 flex-1">
                       <div class="w-10 h-10 rounded-full ${paletaCirculo} flex items-center justify-center shrink-0 border border-slate-200/60 shadow-2xs overflow-hidden">
@@ -3199,7 +3207,8 @@
                 const notasHija = idxNotas !== -1 ? (filaHija[idxNotas] || "").toString().trim() : "";
                 const cuotaHija = idxCuota !== -1 ? (filaHija[idxCuota] || "").toString().trim() : "";
                 const colorHija = idxColor !== -1 ? (filaHija[idxColor] || "").toString().trim().toLowerCase() : "";
-                const claseBordeHija = mapaColoresEtiquetaBorde[colorHija] || "";
+                // Si la tarjeta completa ya lleva el borde del grupo, no duplicarlo en cada fila hija
+                const claseBordeHija = claseBordeContenedorGrupo ? "" : (mapaColoresEtiquetaBorde[colorHija] || "");
                 const badgesHija = renderBadgesAdjuntos(filaHija);
 
                 const colorHijaImporte = esPagados ? "text-emerald-700" : "text-rose-600";
