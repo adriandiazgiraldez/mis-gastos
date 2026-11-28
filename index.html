@@ -2802,16 +2802,17 @@
 
       const pesoDia = (d) => (d === 30 || d === 31) ? (d - 100) : d;
 
-      // Obtener la fecha real del recibo (priorizando Fecha de Pago si existe; si no, día previsto + mes + año)
+      // Obtener la fecha contable del recibo para agruparlo en la cabecera correspondiente
       const obtenerInfoFechaFila = (fila) => {
         const conFila = idxConcepto !== -1 ? (fila[idxConcepto] || "").toString().trim().toUpperCase() : "";
         const empFila = idxEmpresa !== -1 ? (fila[idxEmpresa] || "").toString().trim().toUpperCase() : "";
         const esECIoBBVA = conFila.includes("CORTE ING") || empFila.includes("CORTE ING") || conFila.includes("ECI") || empFila.includes("ECI") || conFila.includes("BBVA") || empFila.includes("BBVA");
 
+        const mesTexto = idxMes !== -1 ? (fila[idxMes] || "").toString().trim().toUpperCase() : mesActualTexto;
+        const mesIdx = MESES_LISTA.indexOf(mesTexto) !== -1 ? MESES_LISTA.indexOf(mesTexto) : ahoraMomento.getMonth();
+        const anoNum = idxAno !== -1 ? (parseInt(fila[idxAno], 10) || ahoraMomento.getFullYear()) : ahoraMomento.getFullYear();
+
         if (esECIoBBVA) {
-          const mesTexto = idxMes !== -1 ? (fila[idxMes] || "").toString().trim().toUpperCase() : mesActualTexto;
-          const mesIdx = MESES_LISTA.indexOf(mesTexto) !== -1 ? MESES_LISTA.indexOf(mesTexto) : ahoraMomento.getMonth();
-          const anoNum = idxAno !== -1 ? (parseInt(fila[idxAno], 10) || ahoraMomento.getFullYear()) : ahoraMomento.getFullYear();
           const ultDiaMesAnt = new Date(anoNum, mesIdx, 0);
           const a = ultDiaMesAnt.getFullYear();
           const m = ultDiaMesAnt.getMonth();
@@ -2824,19 +2825,19 @@
           };
         }
 
+        // Si el recibo está pagado y tiene Fecha de Pago registrada con su día real
+        const esReciboPagado = idxPagado !== -1 && (fila[idxPagado] || "").toString().trim().toUpperCase() === "SI";
         const valFechaPago = idxFechaPago !== -1 ? (fila[idxFechaPago] || "").toString().trim() : "";
-        if (valFechaPago) {
-          let partes = null;
-          if (valFechaPago.includes("-")) partes = valFechaPago.split("-");
-          else if (valFechaPago.includes("/")) partes = valFechaPago.split("/");
 
+        if (esReciboPagado && valFechaPago) {
+          let partes = valFechaPago.includes("-") ? valFechaPago.split("-") : (valFechaPago.includes("/") ? valFechaPago.split("/") : null);
           if (partes && partes.length === 3) {
             let a, m, d;
-            if (partes[0].length === 4) { // YYYY-MM-DD
+            if (partes[0].length === 4) {
               a = parseInt(partes[0], 10);
               m = parseInt(partes[1], 10) - 1;
               d = parseInt(partes[2], 10);
-            } else { // DD/MM/YYYY
+            } else {
               d = parseInt(partes[0], 10);
               m = parseInt(partes[1], 10) - 1;
               a = parseInt(partes[2], 10);
@@ -2847,12 +2848,8 @@
           }
         }
 
-        // Si no hay fecha de pago o no es válida, usar día previsto + mes + año
+        // En recibos pendientes (o sin fecha real de cobro), se agrupa bajo su Día previsto
         const diaNum = idxDia !== -1 ? (parseInt(fila[idxDia], 10) || 1) : 1;
-        const mesTexto = idxMes !== -1 ? (fila[idxMes] || "").toString().trim().toUpperCase() : mesActualTexto;
-        const mesIdx = MESES_LISTA.indexOf(mesTexto) !== -1 ? MESES_LISTA.indexOf(mesTexto) : ahoraMomento.getMonth();
-        const anoNum = idxAno !== -1 ? (parseInt(fila[idxAno], 10) || ahoraMomento.getFullYear()) : ahoraMomento.getFullYear();
-
         return {
           dia: diaNum,
           mesIdx: mesIdx,
@@ -3093,10 +3090,22 @@
             }
           });
 
+          const obtenerNombreItemDia = (item) => {
+            // Si es un grupo real con 2 o más conceptos juntos (ej. El Corte Inglés con 3 compras), se ordena por el nombre de la empresa
+            if (item.esGrupo && item.filas.length > 1) {
+              return (item.empresa || "").toString().trim();
+            }
+            // Si es un concepto individual (tenga o no empresa asociada), se ordena siempre por el CONCEPTO
+            const fila = item.esGrupo ? item.filas[0] : item.fila;
+            const cPropio = idxConcepto !== -1 ? (fila[idxConcepto] || "").toString().trim() : "";
+            const empPropia = idxEmpresa !== -1 ? (fila[idxEmpresa] || "").toString().trim() : "";
+            return cPropio || empPropia;
+          };
+
           itemsDiaOrdenados.sort((a, b) => {
-            const nomA = a.esGrupo ? (a.empresa || "").toString().trim() : (idxConcepto !== -1 ? (a.fila[idxConcepto] || "").toString().trim() : "");
-            const nomB = b.esGrupo ? (b.empresa || "").toString().trim() : (idxConcepto !== -1 ? (b.fila[idxConcepto] || "").toString().trim() : "");
-            return nomA.localeCompare(nomB, "es", { sensitivity: "base" });
+            const nomA = (obtenerNombreItemDia(a) || "").trim();
+            const nomB = (obtenerNombreItemDia(b) || "").trim();
+            return nomA.localeCompare(nomB, "es", { sensitivity: "base", numeric: true });
           });
 
           let contadorSub = 0;
