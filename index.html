@@ -8271,7 +8271,6 @@
       const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
       const idxMes = headersSeccionActual.findIndex(h => h.toLowerCase().includes("mes"));
       const idxFecha = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fecha"));
-      const idxDiaSem = headersSeccionActual.findIndex(h => h.toLowerCase().includes("día") || h.toLowerCase().includes("dia"));
       const idxCant = headersSeccionActual.findIndex(h => h.toLowerCase().includes("cantidad"));
       const idxTipo = headersSeccionActual.findIndex(h => h.toLowerCase().includes("tipo"));
       const idxEmpresa = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
@@ -8279,12 +8278,14 @@
       const idxFav = headersSeccionActual.findIndex(h => h.toLowerCase().includes("favicon"));
       const idxColor = headersSeccionActual.findIndex(h => h.toLowerCase().includes("etiqueta") || h.toLowerCase().includes("color"));
       const idxPdf = headersSeccionActual.findIndex(h => h.toLowerCase().includes("pdf"));
+
       const renderBtnPdfIng = (filaObj) => {
         const val = idxPdf !== -1 ? (filaObj[idxPdf] || "").toString().trim() : "";
         if (!val) return "";
         const valEsc = val.replace(/'/g, "\\'");
         return `<button type="button" onclick="event.stopPropagation(); abrirPdfIngreso('${valEsc}')" title="Ver PDF" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-500 hover:bg-rose-100 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-file-pdf text-sm"></i></button>`;
       };
+
       const mapaColoresIng = {
         "verde": "border-l-emerald-500",
         "azul": "border-l-sky-500",
@@ -8293,6 +8294,7 @@
         "rojo": "border-l-rose-500",
         "morado": "border-l-purple-500"
       };
+
       const obtenerAvatarIngreso = (emp, tip, favVal) => {
         const fav = (favVal || "").trim();
         if (fav) {
@@ -8306,6 +8308,51 @@
         if (idxCant === -1) return 0;
         const raw = (f[idxCant] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
         return parseFloat(raw) || 0;
+      };
+
+      // Parser unificado para extraer fecha exacta del registro
+      const obtenerInfoFechaIngreso = (fila) => {
+        const fRaw = idxFecha !== -1 ? (fila[idxFecha] || "").toString().trim() : "";
+        let diaNum = 1, mesNum = 1, anoNum = new Date().getFullYear();
+
+        if (fRaw) {
+          if (fRaw.includes("/")) {
+            const partes = fRaw.split("/");
+            if (partes.length === 3) {
+              diaNum = parseInt(partes[0], 10) || 1;
+              mesNum = parseInt(partes[1], 10) || 1;
+              anoNum = parseInt(partes[2], 10) || anoNum;
+            }
+          } else if (fRaw.includes("-")) {
+            const partes = fRaw.split("-");
+            if (partes.length === 3) {
+              if (partes[0].length === 4) {
+                anoNum = parseInt(partes[0], 10) || anoNum;
+                mesNum = parseInt(partes[1], 10) || 1;
+                diaNum = parseInt(partes[2], 10) || 1;
+              } else {
+                diaNum = parseInt(partes[0], 10) || 1;
+                mesNum = parseInt(partes[1], 10) || 1;
+                anoNum = parseInt(partes[2], 10) || anoNum;
+              }
+            }
+          }
+        } else {
+          const mesTexto = idxMes !== -1 ? (fila[idxMes] || "").toString().trim().toUpperCase() : "";
+          const idxM = MESES_LISTA.indexOf(mesTexto);
+          if (idxM !== -1) mesNum = idxM + 1;
+          const aTexto = idxAno !== -1 ? (fila[idxAno] || "").toString().trim() : "";
+          if (aTexto) anoNum = parseInt(aTexto, 10) || anoNum;
+        }
+
+        const diasNombres = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        const objFecha = new Date(anoNum, mesNum - 1, diaNum);
+        const diaSemanaTexto = diasNombres[objFecha.getDay()];
+        const mesTextoLimpio = MESES_LISTA[mesNum - 1] ? MESES_LISTA[mesNum - 1].toLowerCase() : "";
+        const clave = `${anoNum}-${String(mesNum).padStart(2, "0")}-${String(diaNum).padStart(2, "0")}`;
+        const tituloFecha = `${diaSemanaTexto}, ${diaNum} de ${mesTextoLimpio} de ${anoNum}`;
+
+        return { clave, tituloFecha, diaNum, mesNum, anoNum };
       };
 
       // Separar filas por usuario
@@ -8328,8 +8375,8 @@
       let htmlFinal = "";
 
       ordenUsuarios.forEach(usuario => {
-        const lista = mapaUsuarios[usuario];
-        const totalUsuario = lista.reduce((acc, f) => acc + parseCant(f), 0);
+        const listaUsuario = mapaUsuarios[usuario];
+        const totalUsuario = listaUsuario.reduce((acc, f) => acc + parseCant(f), 0);
         const totalFmt = "+" + totalUsuario.toFixed(2).replace(".", ",") + " €";
 
         const esPepi = usuario.includes("PEPI");
@@ -8354,134 +8401,171 @@
               </div>
               <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-lg shadow-2xs">${totalFmt}</span>
             </div>
-            <div class="space-y-2">
+            <div class="space-y-3">
         `;
 
-        // Agrupar por empresa dentro de la ventana del usuario
-        const mapaEmpresas = {};
-        const itemsOrdenados = [];
-        lista.forEach(f => {
-          const emp = idxEmpresa !== -1 ? (f[idxEmpresa] || "").toString().trim() : "";
-          if (emp) {
-            const clave = emp.toUpperCase();
-            if (!mapaEmpresas[clave]) {
-              mapaEmpresas[clave] = { esGrupo: true, empresa: emp, filas: [] };
-              itemsOrdenados.push(mapaEmpresas[clave]);
-            }
-            mapaEmpresas[clave].filas.push(f);
-          } else {
-            itemsOrdenados.push({ esGrupo: false, fila: f });
+        // Agrupar filas del usuario por día
+        const mapaPorFecha = {};
+        const clavesFechas = [];
+
+        listaUsuario.forEach(fila => {
+          const infoFec = obtenerInfoFechaIngreso(fila);
+          if (!mapaPorFecha[infoFec.clave]) {
+            mapaPorFecha[infoFec.clave] = {
+              titulo: infoFec.tituloFecha,
+              filas: []
+            };
+            clavesFechas.push(infoFec.clave);
           }
+          mapaPorFecha[infoFec.clave].filas.push(fila);
         });
 
+        // Orden de fechas más recientes primero (descendente)
+        clavesFechas.sort((a, b) => b.localeCompare(a));
+
         let contadorSub = 0;
-        itemsOrdenados.forEach(item => {
-          if (!item.esGrupo || item.filas.length === 1) {
-            const fila = item.esGrupo ? item.filas[0] : item.fila;
-            const idFila = idxId !== -1 ? fila[idxId] : "";
-            const tipo = idxTipo !== -1 ? (fila[idxTipo] || "Ingreso").toString().trim() : "Ingreso";
-            const empresa = idxEmpresa !== -1 ? (fila[idxEmpresa] || "").toString().trim() : "";
-            const fecha = idxFecha !== -1 ? (fila[idxFecha] || "").toString().trim() : "";
-            const diaSem = idxDiaSem !== -1 ? (fila[idxDiaSem] || "").toString().trim() : "";
-            const mes = idxMes !== -1 ? (fila[idxMes] || "").toString().trim() : "";
-            const ano = idxAno !== -1 ? (fila[idxAno] || "").toString().trim() : "";
-            const cantNum = parseCant(fila);
-            const cantFmt = "+" + cantNum.toFixed(2).replace(".", ",") + " €";
-            const favVal = idxFav !== -1 ? (fila[idxFav] || "").toString().trim() : "";
-            const colorVal = idxColor !== -1 ? (fila[idxColor] || "").toString().trim().toLowerCase() : "";
-            const bordeColor = mapaColoresIng[colorVal] || "border-l-emerald-500";
-            const avatarHtml = obtenerAvatarIngreso(empresa, tipo, favVal);
 
-            bloque += `
-              <div onclick="abrirModalIngreso('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-3 border-l-4 ${bordeColor}">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                  <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200/60 shadow-2xs font-bold text-xs overflow-hidden">
-                    ${avatarHtml}
-                  </div>
-                  <div class="min-w-0 flex-1 space-y-0.5">
-                    <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${tipo}</h4>
-                    <p class="text-[11px] text-slate-500 truncate">${empresa || "Sin empresa"}</p>
-                    <p class="text-[11px] text-blue-800 truncate">${diaSem ? diaSem + ", " : ""}${fecha || (mes + " " + ano)}</p>
-                  </div>
-                </div>
-                <div class="text-right shrink-0 pl-2 flex flex-col items-end gap-1">
-                  <div class="text-xs sm:text-sm font-bold text-emerald-600">${cantFmt}</div>
-                  ${renderBtnPdfIng(fila)}
-                </div>
+        clavesFechas.forEach(claveFecha => {
+          const grupoFecha = mapaPorFecha[claveFecha];
+          const totalDia = grupoFecha.filas.reduce((acc, f) => acc + parseCant(f), 0);
+          const totalDiaFmt = "+" + totalDia.toFixed(2).replace(".", ",") + " €";
+
+          // Cabecera idéntica a Gastos Mensuales fuera de la tarjeta
+          bloque += `
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between px-1">
+                <h3 class="text-xs font-bold text-blue-800 tracking-tight flex items-center gap-2">
+                  <i class="fa-regular fa-calendar text-blue-800 text-[11px]"></i>
+                  <span>${grupoFecha.titulo}</span>
+                </h3>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-lg shadow-2xs">${totalDiaFmt}</span>
               </div>
-            `;
-          } else {
-            contadorSub++;
-            const grupoId = `ing-grp-${usuario.replace(/[^a-zA-Z0-9]/g, "_")}-${contadorSub}`;
-            const sumaGrupo = item.filas.reduce((acc, f) => acc + parseCant(f), 0);
-            const sumaFmt = "+" + sumaGrupo.toFixed(2).replace(".", ",") + " €";
-            const filaConFav = idxFav !== -1 ? item.filas.find(f => (f[idxFav] || "").toString().trim() !== "") : null;
-            const favGrupo = filaConFav ? filaConFav[idxFav].toString().trim() : "";
-            const filaConColor = idxColor !== -1 ? item.filas.find(f => (f[idxColor] || "").toString().trim() !== "") : null;
-            const colorGrupo = filaConColor ? filaConColor[idxColor].toString().trim().toLowerCase() : "";
-            const bordeGrupo = mapaColoresIng[colorGrupo] || "border-l-emerald-500";
-            const avatarGrupoHtml = obtenerAvatarIngreso(item.empresa, item.empresa, favGrupo);
+              <div class="space-y-2">
+          `;
 
-            bloque += `
-              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden border-l-4 ${bordeGrupo}">
-                <div onclick="document.querySelectorAll('.fila-hija-${grupoId}').forEach(el => el.classList.toggle('hidden')); document.getElementById('chevron-${grupoId}').classList.toggle('rotate-90')" class="p-3.5 sm:p-4 bg-slate-50/70 hover:bg-slate-100/60 transition cursor-pointer flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200/60 shadow-2xs font-bold text-xs overflow-hidden">
-                      ${avatarGrupoHtml}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-2">
-                        <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${item.empresa}</h4>
-                        <span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">${item.filas.length} ingresos</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-xs sm:text-sm font-bold text-emerald-600">${sumaFmt}</span>
-                    <i id="chevron-${grupoId}" class="fa-solid fa-chevron-right text-xs text-slate-400 transition-transform rotate-90"></i>
-                  </div>
-                </div>
-                <div class="fila-hija-${grupoId} divide-y divide-slate-100 bg-white border-t border-slate-100">
-            `;
+          // Agrupar por empresa en este mismo día
+          const mapaEmpresasDia = {};
+          const itemsDia = [];
 
-            item.filas.forEach((filaHija, idxHija) => {
-              const esUltima = idxHija === item.filas.length - 1;
-              const ramaCorchete = esUltima
-                ? `<div class="relative w-4 h-6 flex items-center shrink-0">
-                     <span class="absolute left-1.5 top-0 bottom-3 w-0.5 bg-slate-300"></span>
-                     <span class="absolute left-1.5 bottom-3 w-2.5 h-2.5 border-b-2 border-l-2 border-slate-300 rounded-bl-sm"></span>
-                   </div>`
-                : `<div class="relative w-4 h-6 flex items-center shrink-0">
-                     <span class="absolute left-1.5 top-0 bottom-0 w-0.5 bg-slate-300"></span>
-                     <span class="absolute left-1.5 top-3 w-2.5 h-0.5 bg-slate-300"></span>
-                   </div>`;
+          grupoFecha.filas.forEach(f => {
+            const emp = idxEmpresa !== -1 ? (f[idxEmpresa] || "").toString().trim() : "";
+            if (emp) {
+              const k = emp.toUpperCase();
+              if (!mapaEmpresasDia[k]) {
+                mapaEmpresasDia[k] = { esGrupo: true, empresa: emp, filas: [] };
+                itemsDia.push(mapaEmpresasDia[k]);
+              }
+              mapaEmpresasDia[k].filas.push(f);
+            } else {
+              itemsDia.push({ esGrupo: false, fila: f });
+            }
+          });
 
-              const idHija = idxId !== -1 ? filaHija[idxId] : "";
-              const tipoHija = idxTipo !== -1 ? (filaHija[idxTipo] || "Ingreso").toString().trim() : "Ingreso";
-              const fechaHija = idxFecha !== -1 ? (filaHija[idxFecha] || "").toString().trim() : "";
-              const diaHija = idxDiaSem !== -1 ? (filaHija[idxDiaSem] || "").toString().trim() : "";
-              const cantHija = "+" + parseCant(filaHija).toFixed(2).replace(".", ",") + " €";
+          itemsDia.forEach(item => {
+            if (!item.esGrupo || item.filas.length === 1) {
+              const fila = item.esGrupo ? item.filas[0] : item.fila;
+              const idFila = idxId !== -1 ? fila[idxId] : "";
+              const tipo = idxTipo !== -1 ? (fila[idxTipo] || "Ingreso").toString().trim() : "Ingreso";
+              const empresa = idxEmpresa !== -1 ? (fila[idxEmpresa] || "").toString().trim() : "";
+              const cantNum = parseCant(fila);
+              const cantFmt = "+" + cantNum.toFixed(2).replace(".", ",") + " €";
+              const favVal = idxFav !== -1 ? (fila[idxFav] || "").toString().trim() : "";
+              const colorVal = idxColor !== -1 ? (fila[idxColor] || "").toString().trim().toLowerCase() : "";
+              const bordeColor = mapaColoresIng[colorVal] || "border-l-emerald-500";
+              const avatarHtml = obtenerAvatarIngreso(empresa, tipo, favVal);
+
+              const tituloPrincipal = empresa || tipo;
+              const subtitulo = empresa ? tipo : "";
 
               bloque += `
-                <div onclick="abrirModalIngreso('${idHija}')" class="p-3 pl-6 sm:pl-8 hover:bg-slate-50 transition cursor-pointer flex items-center justify-between gap-3">
-                  <div class="min-w-0 flex-1 space-y-0.5">
-                    <div class="flex items-center gap-2">
-                      ${ramaCorchete}
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-                      <h5 class="text-xs font-semibold text-slate-800 truncate">${tipoHija}</h5>
+                <div onclick="abrirModalIngreso('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-3 border-l-4 ${bordeColor}">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200/60 shadow-2xs font-bold text-xs overflow-hidden">
+                      ${avatarHtml}
                     </div>
-                    <p class="text-[11px] text-blue-800 pl-8 truncate">${diaHija ? diaHija + ", " : ""}${fechaHija}</p>
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${tituloPrincipal}</h4>
+                      ${subtitulo ? `<p class="text-[11px] text-slate-500 truncate">${subtitulo}</p>` : ""}
+                    </div>
                   </div>
-                  <div class="text-right shrink-0 flex items-center gap-2">
-                    ${renderBtnPdfIng(filaHija)}
-                    <span class="text-xs font-bold text-emerald-600">${cantHija}</span>
+                  <div class="text-right shrink-0 pl-2 flex flex-col items-end gap-1">
+                    <div class="text-xs sm:text-sm font-bold text-emerald-600">${cantFmt}</div>
+                    ${renderBtnPdfIng(fila)}
                   </div>
                 </div>
               `;
-            });
+            } else {
+              contadorSub++;
+              const grupoId = `ing-grp-${claveFecha.replace(/[^a-zA-Z0-9]/g, '_')}-${contadorSub}`;
+              const sumaGrupo = item.filas.reduce((acc, f) => acc + parseCant(f), 0);
+              const sumaFmt = "+" + sumaGrupo.toFixed(2).replace(".", ",") + " €";
+              const filaConFav = idxFav !== -1 ? item.filas.find(f => (f[idxFav] || "").toString().trim() !== "") : null;
+              const favGrupo = filaConFav ? filaConFav[idxFav].toString().trim() : "";
+              const filaConColor = idxColor !== -1 ? item.filas.find(f => (f[idxColor] || "").toString().trim() !== "") : null;
+              const colorGrupo = filaConColor ? filaConColor[idxColor].toString().trim().toLowerCase() : "";
+              const bordeGrupo = mapaColoresIng[colorGrupo] || "border-l-emerald-500";
+              const avatarGrupoHtml = obtenerAvatarIngreso(item.empresa, item.empresa, favGrupo);
 
-            bloque += `</div></div>`;
-          }
+              bloque += `
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden border-l-4 ${bordeGrupo}">
+                  <div onclick="document.querySelectorAll('.fila-hija-${grupoId}').forEach(el => el.classList.toggle('hidden')); document.getElementById('chevron-${grupoId}').classList.toggle('rotate-90')" class="p-3.5 sm:p-4 bg-slate-50/70 hover:bg-slate-100/60 transition cursor-pointer flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                      <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200/60 shadow-2xs font-bold text-xs overflow-hidden">
+                        ${avatarGrupoHtml}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                          <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${item.empresa}</h4>
+                          <span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">${item.filas.length} ingresos</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-xs sm:text-sm font-bold text-emerald-600">${sumaFmt}</span>
+                      <i id="chevron-${grupoId}" class="fa-solid fa-chevron-right text-xs text-slate-400 transition-transform rotate-90"></i>
+                    </div>
+                  </div>
+                  <div class="fila-hija-${grupoId} divide-y divide-slate-100 bg-white border-t border-slate-100">
+              `;
+
+              item.filas.forEach((filaHija, idxHija) => {
+                const esUltima = idxHija === item.filas.length - 1;
+                const ramaCorchete = esUltima
+                  ? `<div class="relative w-4 h-6 flex items-center shrink-0">
+                       <span class="absolute left-1.5 top-0 bottom-3 w-0.5 bg-slate-300"></span>
+                       <span class="absolute left-1.5 bottom-3 w-2.5 h-2.5 border-b-2 border-l-2 border-slate-300 rounded-bl-sm"></span>
+                     </div>`
+                  : `<div class="relative w-4 h-6 flex items-center shrink-0">
+                       <span class="absolute left-1.5 top-0 bottom-0 w-0.5 bg-slate-300"></span>
+                       <span class="absolute left-1.5 top-3 w-2.5 h-0.5 bg-slate-300"></span>
+                     </div>`;
+
+                const idHija = idxId !== -1 ? filaHija[idxId] : "";
+                const tipoHija = idxTipo !== -1 ? (filaHija[idxTipo] || "Ingreso").toString().trim() : "Ingreso";
+                const cantHija = "+" + parseCant(filaHija).toFixed(2).replace(".", ",") + " €";
+
+                bloque += `
+                  <div onclick="abrirModalIngreso('${idHija}')" class="p-3 pl-6 sm:pl-8 hover:bg-slate-50 transition cursor-pointer flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <div class="flex items-center gap-2">
+                        ${ramaCorchete}
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                        <h5 class="text-xs font-semibold text-slate-800 truncate">${tipoHija}</h5>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0 flex items-center gap-2">
+                      ${renderBtnPdfIng(filaHija)}
+                      <span class="text-xs font-bold text-emerald-600">${cantHija}</span>
+                    </div>
+                  </div>
+                `;
+              });
+
+              bloque += `</div></div>`;
+            }
+          });
+
+          bloque += `</div></div>`;
         });
 
         bloque += `</div></div>`;
