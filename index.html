@@ -944,13 +944,21 @@
           </div>
         </div>
 
-        <!-- Fila 4: Web Favicon a la izquierda y PDF + Captura a la derecha -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+        <!-- Fila 4: Web Favicon, URL Web y PDF + Captura -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">URL Favicon (opcional)</label>
             <div class="relative">
               <i class="fa-solid fa-globe absolute left-3 top-2.5 text-xs text-slate-400"></i>
               <input type="text" id="form-url-icono" placeholder="" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Página Web (URL)</label>
+            <div class="relative">
+              <i class="fa-solid fa-arrow-up-right-from-square absolute left-3 top-2.5 text-xs text-slate-400"></i>
+              <input type="url" id="form-url-web" placeholder="https://..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
             </div>
             <p class="text-[10px] text-slate-400 mt-1"></p>
           </div>
@@ -2958,7 +2966,9 @@
           const val = (fila[i] || "").toString().trim();
           if (!val.startsWith("http")) return;
           const colLower = h.toLowerCase();
-          if (colLower.includes("pdf")) {
+          if (colLower === "web" || colLower.includes("url web") || colLower.includes("pagina web") || colLower.includes("página web")) {
+            htmlBadges += `<a href="${val}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="Abrir página web" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200 hover:text-black hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-arrow-up-right-from-square text-xs"></i></a>`;
+          } else if (colLower.includes("pdf")) {
             htmlBadges += `<button type="button" onclick="event.stopPropagation(); abrirVisorAdjunto('${val.replace(/'/g, "\\'")}', 'Documento PDF', 'pdf')" title="Ver PDF" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-500 hover:bg-rose-100 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-file-pdf text-sm"></i></button>`;
           } else if (colLower.includes("captura") || colLower.includes("imagen") || colLower.includes("foto")) {
             htmlBadges += `<button type="button" onclick="event.stopPropagation(); abrirVisorAdjunto('${val.replace(/'/g, "\\'")}', 'Captura de recibo', 'imagen')" title="Ver captura" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-50 border border-sky-200/80 text-sky-500 hover:bg-sky-100 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-image text-sm"></i></button>`;
@@ -6162,13 +6172,16 @@
       const fechaPago = getCol("fecha");
       let notas = getCol("nota");
 
-      // Buscar adjuntos
+      // Buscar adjuntos y web
       const adjuntos = [];
+      let urlWebConcepto = "";
       headersGlobales.forEach((h, i) => {
         const val = (fila[i] || "").toString().trim();
         if (!val.startsWith("http")) return;
         const colLower = h.toLowerCase();
-        if (colLower.includes("pdf")) {
+        if (colLower === "web" || colLower.includes("url web") || colLower.includes("pagina web") || colLower.includes("página web")) {
+          urlWebConcepto = val;
+        } else if (colLower.includes("pdf")) {
           adjuntos.push({ tipo: "pdf", titulo: "Documento PDF", url: val });
         } else if (colLower.includes("captura") || colLower.includes("imagen") || colLower.includes("foto")) {
           adjuntos.push({ tipo: "imagen", titulo: "Captura de recibo", url: val });
@@ -6414,7 +6427,8 @@
         { label: "Periodicidad", val: periodicidad },
         { label: "Nº Cuota", val: cuotaValorHtml },
         { label: "Fecha de pago", val: fechaPago },
-        { label: "Etiquetas", val: etiquetaDetalleHtml }
+        { label: "Etiquetas", val: etiquetaDetalleHtml },
+        { label: "Página Web", val: urlWebConcepto ? `<a href="${urlWebConcepto}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-pink-600 hover:text-pink-700 font-bold hover:underline"><i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i> Ir a la web</a>` : "" }
       ];
 
       // Añadir otros campos dinámicos que no sean los estándar ni estén vacíos
@@ -6869,6 +6883,11 @@
       const guardado = getVal("favicon") || iconosGuardados[getVal("concepto").toUpperCase()] || "";
       document.getElementById("form-url-icono").value = guardado.startsWith("url:") ? guardado.slice(4) : "";
 
+      const websGuardadas = JSON.parse(localStorage.getItem("mis_gastos_webs") || "{}");
+      const webRegistrada = getVal("web") || getVal("url web") || getVal("pagina web") || websGuardadas[getVal("concepto").toUpperCase()] || "";
+      const inputWebEdit = document.getElementById("form-url-web");
+      if (inputWebEdit) inputWebEdit.value = webRegistrada;
+
       // Restaurar estado editable de cantidad y comprobar si tiene desglose ECI guardado
       const inputCantEdit = document.getElementById("form-cantidad");
       if (inputCantEdit) {
@@ -7153,6 +7172,23 @@
       if (inputUrl) {
         inputUrl.value = favGuardado.startsWith("url:") ? favGuardado.slice(4) : "";
       }
+
+      // Auto-completar URL Web si ya fue registrada anteriormente para este concepto
+      const websGuardadas = JSON.parse(localStorage.getItem("mis_gastos_webs") || "{}");
+      let webGuardada = websGuardadas[valor.toUpperCase()] || "";
+      if (!webGuardada) {
+        const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
+        const idxWeb = headersGlobales.findIndex(h => {
+          const k = h.toLowerCase().trim();
+          return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web");
+        });
+        if (idxCon !== -1 && idxWeb !== -1) {
+          const filaConWeb = filasGlobales.find(f => (f[idxCon] || "").toString().trim().toUpperCase() === valor.toUpperCase() && (f[idxWeb] || "").toString().trim().startsWith("http"));
+          if (filaConWeb) webGuardada = (filaConWeb[idxWeb] || "").toString().trim();
+        }
+      }
+      const inputWeb = document.getElementById("form-url-web");
+      if (inputWeb) inputWeb.value = webGuardada;
     }
 
     function mostrarDropdownEmpresas() {
@@ -7475,6 +7511,8 @@
       const contCuotaInit = document.getElementById("contenedor-form-cuota");
       if (contCuotaInit) contCuotaInit.classList.remove("hidden");
       document.getElementById("form-url-icono").value = "";
+      const inputWebLimpiar = document.getElementById("form-url-web");
+      if (inputWebLimpiar) inputWebLimpiar.value = "";
       document.getElementById("form-file-pdf").value = "";
       document.getElementById("form-file-img").value = "";
       document.getElementById("texto-archivo-pdf").textContent = "Adjuntar PDF";
@@ -7517,6 +7555,14 @@
         delete iconosGuardados[conceptoGuardar.toUpperCase()];
       }
       localStorage.setItem("mis_gastos_iconos", JSON.stringify(iconosGuardados));
+
+      // Guardar URL de la página web del concepto en memoria persistente
+      const urlWebRaw = (document.getElementById("form-url-web")?.value || "").trim();
+      const websGuardadas = JSON.parse(localStorage.getItem("mis_gastos_webs") || "{}");
+      if (urlWebRaw) {
+        websGuardadas[conceptoGuardar.toUpperCase()] = urlWebRaw;
+      }
+      localStorage.setItem("mis_gastos_webs", JSON.stringify(websGuardadas));
 
       const filePdf = document.getElementById("form-file-pdf").files[0];
       const fileImg = document.getElementById("form-file-img").files[0];
@@ -7634,6 +7680,7 @@
               notas: document.getElementById("form-notas").value.trim(),
               precioProducto: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-base")?.value || "") : "",
               intereses: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-intereses")?.value || "") : "",
+              urlWeb: urlWebRaw,
               pdfBase64: pdfBase64,
               imgBase64: imgBase64,
               imgMime: fileImg ? fileImg.type : ""
@@ -7665,6 +7712,7 @@
         notas: document.getElementById("form-notas").value.trim(),
         precioProducto: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-base")?.value || "") : "",
         intereses: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-intereses")?.value || "") : "",
+        urlWeb: urlWebRaw,
         pdfBase64: pdfBase64,
         imgBase64: imgBase64,
         imgMime: fileImg ? fileImg.type : "",
