@@ -6632,15 +6632,30 @@
                       const pagada = idxPag !== -1 && (f[idxPag] || "").toString().trim().toUpperCase() === "SI";
 
                       let fechaStr = idxFec !== -1 ? (f[idxFec] || "").toString().trim() : "";
+                      const mIdx = idxMes !== -1 ? MESES_LISTA.indexOf((f[idxMes] || "").toString().trim().toUpperCase()) : 0;
+                      const aNum = idxAno !== -1 ? (parseInt(f[idxAno], 10) || new Date().getFullYear()) : new Date().getFullYear();
+                      const maxDiasEnMesF = new Date(aNum, (mIdx !== -1 ? mIdx : 0) + 1, 0).getDate();
+
                       if (!fechaStr) {
-                        const d = idxDia !== -1 ? String(parseInt(f[idxDia], 10) || 1).padStart(2, "0") : "01";
-                        const mIdx = idxMes !== -1 ? MESES_LISTA.indexOf((f[idxMes] || "").toString().trim().toUpperCase()) : 0;
+                        let dNum = idxDia !== -1 ? (parseInt(f[idxDia], 10) || 1) : 1;
+                        if (dNum >= 28) dNum = Math.min(dNum, maxDiasEnMesF);
+                        const d = String(dNum).padStart(2, "0");
                         const mStr = String((mIdx !== -1 ? mIdx : 0) + 1).padStart(2, "0");
-                        const aStr = idxAno !== -1 ? (f[idxAno] || "").toString().trim() : "";
-                        fechaStr = `${d}/${mStr}/${aStr}`;
+                        fechaStr = `${d}/${mStr}/${aNum}`;
                       } else if (fechaStr.includes("-")) {
                         const p = fechaStr.split("-");
-                        if (p.length === 3 && p[0].length === 4) fechaStr = `${p[2]}/${p[1]}/${p[0]}`;
+                        if (p.length === 3 && p[0].length === 4) {
+                          let dNum = parseInt(p[2], 10) || 1;
+                          if (dNum >= 28) dNum = Math.min(dNum, maxDiasEnMesF);
+                          fechaStr = `${String(dNum).padStart(2, "0")}/${p[1]}/${p[0]}`;
+                        }
+                      } else if (fechaStr.includes("/")) {
+                        const p = fechaStr.split("/");
+                        if (p.length === 3) {
+                          let dNum = parseInt(p[0], 10) || 1;
+                          if (dNum >= 28) dNum = Math.min(dNum, maxDiasEnMesF);
+                          fechaStr = `${String(dNum).padStart(2, "0")}/${p[1]}/${p[2]}`;
+                        }
                       }
 
                       return `
@@ -7885,6 +7900,21 @@
             const numCuotaIter = cuotaNumActual + k;
             const strCuota = cuotaTotalDenominador ? `${numCuotaIter}/${cuotaTotalDenominador}` : `${numCuotaIter}`;
 
+            // Calcular el último día real del mes si el día previsto original es fin de mes (28, 29, 30 o 31)
+            const diaFormOriginal = parseInt(document.getElementById("form-dia").value, 10) || 1;
+            const maxDiasMesIter = new Date(anoIter, mesIdxIter + 1, 0).getDate();
+            const diaIterReal = diaFormOriginal >= 28 ? Math.min(diaFormOriginal, maxDiasMesIter) : diaFormOriginal;
+
+            // Calcular fecha de pago coherente para cada cuota si es a fin de mes
+            let fechaPagoIter = "";
+            if (k === 0) {
+              fechaPagoIter = document.getElementById("form-fecha-pago").value;
+            } else if (diaFormOriginal >= 28) {
+              const mmIter = String(mesIdxIter + 1).padStart(2, "0");
+              const ddIter = String(diaIterReal).padStart(2, "0");
+              fechaPagoIter = `${anoIter}-${mmIter}-${ddIter}`;
+            }
+
             filasLote.push({
               favicon: valorFavicon,
               color: colorEtiqueta,
@@ -7893,8 +7923,8 @@
               categoria: document.getElementById("form-categoria").value.trim(),
               empresa: document.getElementById("form-empresa").value.trim(),
               pagado: k === 0 ? document.getElementById("form-pagado").value : "NO",
-              fechaPago: k === 0 ? document.getElementById("form-fecha-pago").value : "",
-              dia: document.getElementById("form-dia").value,
+              fechaPago: fechaPagoIter,
+              dia: diaIterReal,
               cantidad: (document.getElementById("form-eci-modo-activo")?.value && document.getElementById("form-eci-cuota-mensual")?.value)
                 ? document.getElementById("form-eci-cuota-mensual").value
                 : document.getElementById("form-cantidad").value,
