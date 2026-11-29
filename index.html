@@ -2976,10 +2976,12 @@
         const badgeColor = esPagados ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200";
         const tituloSeccion = esPagados ? "PAGADOS" : "PENDIENTES";
         const iconoSeccion = esPagados ? "fa-check text-emerald-600" : "fa-xmark text-rose-600";
+        const bordeSeccion = esPagados ? "border-emerald-500" : "border-rose-500";
+        const fondoSeccion = esPagados ? "bg-emerald-50/80" : "bg-rose-50/80";
 
-        // Ventana independiente con fondo gris claro, bordes redondeados y sombra (solo en escritorio)
+        // Ventana independiente con contorno grueso y fondo suave de color (web y móvil)
         let bloque = `
-          <div class="bg-transparent sm:bg-slate-100 sm:border sm:border-slate-200/80 sm:rounded-2xl p-0 sm:p-5 sm:shadow-2xs space-y-3 sm:space-y-4">
+          <div class="${fondoSeccion} border-4 ${bordeSeccion} rounded-2xl p-2.5 sm:p-5 shadow-sm space-y-3 sm:space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-lg ${badgeColor} border flex items-center justify-center text-xs">
@@ -3159,7 +3161,7 @@
               const colorCantidadIndividual = esPagados ? "text-emerald-700" : "text-rose-600";
 
               bloque += `
-                <div onclick="abrirDetalleGasto('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2.5 sm:gap-3 ${claseBorde}">
+                <div onclick="abrirDetalleGasto('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-400 shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2.5 sm:gap-3 ${claseBorde}">
                   <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
                     <div class="w-10 h-10 rounded-full ${paletaCirculo} flex items-center justify-center shrink-0 border border-slate-200/60 shadow-2xs overflow-hidden">
                       ${obtenerFaviconImgOIcon(empVal || conceptoVal, conceptoVal)}
@@ -3198,7 +3200,7 @@
               const claseBordeContenedorGrupo = mapaColoresEtiquetaBorde[colorDetectadoGrupo] || "";
 
               bloque += `
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden ${claseBordeContenedorGrupo}">
+                <div class="bg-white rounded-2xl border border-slate-400 shadow-2xs overflow-hidden ${claseBordeContenedorGrupo}">
                   <div onclick="toggleGrupoEmpresa('${grupoId}', '${claveGrupo}')" class="p-4 bg-slate-50/70 hover:bg-slate-100/60 transition cursor-pointer flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3.5 min-w-0 flex-1">
                       <div class="w-10 h-10 rounded-full ${paletaCirculo} flex items-center justify-center shrink-0 border border-slate-200/60 shadow-2xs overflow-hidden">
