@@ -3280,6 +3280,24 @@
               const colorDetectadoGrupo = filaConColorGrupo && idxColor !== -1 ? (filaConColorGrupo[idxColor] || "").toString().trim().toLowerCase() : "";
               const claseBordeContenedorGrupo = mapaColoresEtiquetaBorde[colorDetectadoGrupo] || "";
 
+              // Extraer la URL Web de cualquiera de las filas del grupo antes de construir la cabecera
+              let urlWebGrupo = "";
+              for (const fg of item.filas) {
+                headersGlobales.forEach((h, colI) => {
+                  const val = (fg[colI] || "").toString().trim();
+                  if (!val.startsWith("http")) return;
+                  const colL = h.toLowerCase();
+                  if (colL === "web" || colL.includes("url web") || colL.includes("pagina web") || colL.includes("página web")) {
+                    if (!urlWebGrupo) urlWebGrupo = val;
+                  }
+                });
+                if (urlWebGrupo) break;
+              }
+
+              const btnWebGrupo = urlWebGrupo
+                ? `<a href="${urlWebGrupo}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="Abrir página web" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 hover:text-black hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-arrow-up-right-from-square text-xs"></i></a>`
+                : "";
+
               bloque += `
                 <div class="bg-white rounded-2xl border border-slate-400 shadow-2xs overflow-hidden ${claseBordeContenedorGrupo}">
                   <div onclick="toggleGrupoEmpresa('${grupoId}', '${claveGrupo}')" class="p-4 bg-slate-50/70 hover:bg-slate-100/60 transition cursor-pointer flex items-center justify-between gap-3">
@@ -3294,7 +3312,8 @@
                         </div>
                       </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      ${btnWebGrupo}
                       <span class="text-sm sm:text-base font-bold text-slate-900">${sumaFmt}</span>
                       <i id="chevron-${grupoId}" class="fa-solid fa-chevron-right text-xs text-slate-400 transition-transform ${estaCerrado ? "" : "rotate-90"}"></i>
                     </div>
@@ -3326,7 +3345,18 @@
                 const colorHija = idxColor !== -1 ? (filaHija[idxColor] || "").toString().trim().toLowerCase() : "";
                 // Si la tarjeta completa ya lleva el borde del grupo, no duplicarlo en cada fila hija
                 const claseBordeHija = claseBordeContenedorGrupo ? "" : (mapaColoresEtiquetaBorde[colorHija] || "");
-                const badgesHija = renderBadgesAdjuntos(filaHija);
+                // En filas hijas omitimos el badge de URL web porque ya está en la cabecera del grupo
+                let badgesHija = "";
+                headersGlobales.forEach((h, iCol) => {
+                  const val = (filaHija[iCol] || "").toString().trim();
+                  if (!val.startsWith("http")) return;
+                  const colLower = h.toLowerCase();
+                  if (colLower.includes("pdf")) {
+                    badgesHija += `<button type="button" onclick="event.stopPropagation(); abrirVisorAdjunto('${val.replace(/'/g, "\\'")}', 'Documento PDF', 'pdf')" title="Ver PDF" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-500 hover:bg-rose-100 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-file-pdf text-sm"></i></button>`;
+                  } else if (colLower.includes("captura") || colLower.includes("imagen") || colLower.includes("foto")) {
+                    badgesHija += `<button type="button" onclick="event.stopPropagation(); abrirVisorAdjunto('${val.replace(/'/g, "\\'")}', 'Captura de recibo', 'imagen')" title="Ver captura" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-50 border border-sky-200/80 text-sky-500 hover:bg-sky-100 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-image text-sm"></i></button>`;
+                  }
+                });
 
                 const colorHijaImporte = esPagados ? "text-emerald-700" : "text-rose-600";
                 bloque += `
