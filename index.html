@@ -6428,14 +6428,14 @@
         { label: "Nº Cuota", val: cuotaValorHtml },
         { label: "Fecha de pago", val: fechaPago },
         { label: "Etiquetas", val: etiquetaDetalleHtml },
-        { label: "Página Web", val: urlWebConcepto ? `<a href="${urlWebConcepto}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-pink-600 hover:text-pink-700 font-bold hover:underline"><i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i> Ir a la web</a>` : "" }
+        { label: "Página Web", val: urlWebConcepto ? `<a href="${urlWebConcepto}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-slate-800 hover:text-black font-bold hover:underline"><i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-slate-500"></i> Abrir web</a>` : "" }
       ];
 
       // Añadir otros campos dinámicos que no sean los estándar ni estén vacíos
       headersGlobales.forEach((h, i) => {
         if (i === idxId) return;
         const nombreCol = h.toLowerCase().trim();
-        if (["id", "concepto", "empresa", "cantidad", "pagado", "día", "dia", "mes", "año", "ano", "periodicidad", "cuota", "fecha", "fecha de pago", "nota", "notas", "pdf", "captura", "imagen", "favicon", "etiqueta", "color"].some(k => nombreCol.includes(k))) return;
+        if (["id", "concepto", "empresa", "cantidad", "pagado", "día", "dia", "mes", "año", "ano", "periodicidad", "cuota", "fecha", "fecha de pago", "nota", "notas", "pdf", "captura", "imagen", "favicon", "etiqueta", "color", "web"].some(k => nombreCol.includes(k))) return;
         const valExtra = (fila[i] || "").toString().trim();
         if (valExtra && valExtra !== "—") {
           campos.push({ label: h, val: valExtra });
