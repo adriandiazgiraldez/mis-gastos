@@ -7478,9 +7478,9 @@
 
       if (modoPopupECI === "navidad") {
         if (nCuotas === 1) {
-          infoFecha.innerHTML = `<i class="fa-solid fa-calendar-check text-emerald-600 mr-1"></i> Se cobrará en <strong>pago único el 28/02/${anoCobro}</strong> (computado en Febrero).`;
+          infoFecha.innerHTML = `<i class="fa-solid fa-calendar-check text-emerald-600 mr-1"></i> Se cobrará en <strong>pago único el 28/02/${anoCobro}</strong> (computado en Marzo).`;
         } else {
-          infoFecha.innerHTML = `<i class="fa-solid fa-arrows-rotate text-emerald-600 mr-1"></i> Se fraccionará en <strong>${nCuotas} cuotas</strong> empezando la 1ª el <strong>28/02/${anoCobro}</strong>.`;
+          infoFecha.innerHTML = `<i class="fa-solid fa-arrows-rotate text-emerald-600 mr-1"></i> Se fraccionará en <strong>${nCuotas} cuotas</strong> empezando la 1ª el <strong>28/02/${anoCobro}</strong> (computado desde Marzo).`;
         }
       } else {
         infoFecha.innerHTML = `<i class="fa-solid fa-credit-card text-amber-600 mr-1"></i> Fraccionado en <strong>${nCuotas} cuotas</strong> con ciclo mensual estándar.`;
@@ -7572,7 +7572,7 @@
 
         document.getElementById("form-dia").value = 28;
         document.getElementById("form-fecha-pago").value = `${anoCobro}-02-28`;
-        document.getElementById("form-mes").value = "FEBRERO";
+        document.getElementById("form-mes").value = "MARZO";
         document.getElementById("form-ano").value = anoCobro.toString();
       } else {
         configurarFechaEciEstandar();
