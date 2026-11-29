@@ -8016,8 +8016,8 @@
           throw new Error(json.message || "Error al guardar en Google Sheets");
         }
 
-        // Si se editó la primera cuota (1/N) usando el desglose de financiación, actualizar las cuotas restantes
-        if (formId && document.getElementById("toggle-intereses-eci")?.checked && /^1\/\d+$/.test(cuotaFinalPrimerRegistro)) {
+        // Si se editó la primera cuota (1/N), actualizar también las cuotas restantes (notas, cantidad, etiqueta...)
+        if (formId && /^1\/\d+$/.test(cuotaFinalPrimerRegistro)) {
           const totalCuotasSerie = cuotaFinalPrimerRegistro.split("/")[1];
           const idxId = headersGlobales.findIndex(h => h.trim().toUpperCase() === "ID");
           const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
@@ -8062,7 +8062,7 @@
                   ano: getColVal(fRest, "año") || getColVal(fRest, "ano"),
                   periodicidad: getColVal(fRest, "periodicidad") || "Gasto Puntual",
                   cuota: getColVal(fRest, "cuota"),
-                  notas: getColVal(fRest, "nota"),
+                  notas: payload.notas,
                   color: colorEtiqueta,
                   etiqueta: colorEtiqueta,
                   favicon: getColVal(fRest, "favicon"),
