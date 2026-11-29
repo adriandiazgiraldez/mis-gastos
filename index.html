@@ -806,41 +806,57 @@
             <input type="number" id="form-dia" min="0" max="31" value="1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-[11px] font-semibold text-slate-500">Cantidad (€) *</label>
-              <label id="btn-toggle-intereses-eci" class="hidden inline-flex items-center gap-1.5 cursor-pointer select-none" title="Añadir intereses / financiación">
-                <span class="text-[10px] font-bold text-amber-700">Intereses</span>
-                <input type="checkbox" id="toggle-intereses-eci" onchange="toggleCamposInteresesECI(this.checked)" class="sr-only peer">
-                <div class="relative w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 transition-colors duration-300 ease-in-out after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:shadow-sm after:transition-all after:duration-300 peer-checked:after:translate-x-4"></div>
-              </label>
-            </div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cantidad (€) *</label>
             <input type="number" step="0.01" inputmode="decimal" id="form-cantidad" required placeholder="" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
         </div>
 
-        <!-- Bloque opcional para financiación con intereses (El Corte Inglés) -->
-        <div id="bloque-intereses-eci" class="hidden p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl space-y-2">
+        <!-- Barra de Switches de El Corte Inglés (Aplazamientos y Anticipo de Navidad) -->
+        <div id="btn-toggle-intereses-eci" class="hidden p-2.5 bg-slate-50 border border-slate-200/90 rounded-2xl flex flex-wrap items-center justify-between gap-2.5">
+          <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+            <i class="fa-solid fa-credit-card text-slate-500"></i> Modalidad El Corte Inglés:
+          </span>
+          <div class="flex items-center gap-4">
+            <!-- Switch Aplazamientos -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none" title="Financiación a plazos estándar">
+              <span class="text-xs font-bold text-amber-800">Aplazamientos</span>
+              <input type="checkbox" id="toggle-intereses-eci" onchange="conmutarModoECI('aplazamiento', this.checked)" class="sr-only peer">
+              <div class="relative w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+            <!-- Switch Anticipo de Navidad -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none" title="Anticipo de Navidad (cobra 28 de Febrero)">
+              <span class="text-xs font-bold text-emerald-800">Anticipo de Navidad</span>
+              <input type="checkbox" id="toggle-anticipo-navidad" onchange="conmutarModoECI('navidad', this.checked)" class="sr-only peer">
+              <div class="relative w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tarjeta Amarilla de Desglose de Financiación (Exactamente como antes) -->
+        <div id="bloque-intereses-eci" class="hidden p-3.5 bg-amber-50/80 border border-amber-300/80 rounded-2xl space-y-2.5 shadow-2xs">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
+            <span id="label-eci-titulo-bloque" class="text-[11px] font-bold text-amber-950 flex items-center gap-1.5">
               <i class="fa-solid fa-calculator text-amber-600"></i> Desglose Financiación El Corte Inglés
             </span>
-            <span id="label-eci-cuota-calculada" class="text-xs font-bold text-amber-900">Cuota: 0,00 €</span>
+            <span id="label-eci-cuota-calculada" class="text-xs font-black text-amber-950">3 cuotas de 0,00 € (Total: 0,00 €)</span>
           </div>
           <div class="grid grid-cols-3 gap-2.5">
             <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Precio producto (€)</label>
-              <input type="number" step="0.01" inputmode="decimal" id="form-eci-base" oninput="recalcularFinanciacionECI()" placeholder="Ej. 1019" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Precio producto (€)</label>
+              <input type="number" step="0.01" inputmode="decimal" id="form-eci-base" oninput="recalcularFinanciacionECI()" placeholder="Ej. 1019" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:border-amber-500">
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Intereses / Gastos (€)</label>
-              <input type="number" step="0.01" inputmode="decimal" id="form-eci-intereses" oninput="recalcularFinanciacionECI()" placeholder="Ej. 25" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Intereses / Gastos (€)</label>
+              <input type="number" step="0.01" inputmode="decimal" id="form-eci-intereses" oninput="recalcularFinanciacionECI()" placeholder="0.00" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:border-amber-500">
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-amber-800 mb-0.5">Cuota mensual (€)</label>
-              <input type="number" step="0.01" id="form-eci-cuota-mensual" readonly placeholder="0.00" class="w-full bg-slate-100 text-slate-700 font-bold border border-slate-200 rounded-lg px-2.5 py-1 text-xs focus:outline-none cursor-not-allowed">
+              <label class="block text-[10px] font-bold text-amber-900 mb-0.5">Cuota mensual (€)</label>
+              <input type="number" step="0.01" id="form-eci-cuota-mensual" readonly placeholder="0.00" class="w-full bg-slate-100 text-slate-800 font-black border border-slate-200 rounded-lg px-2.5 py-1 text-xs focus:outline-none cursor-not-allowed">
             </div>
           </div>
         </div>
+
+        <input type="hidden" id="form-eci-modo-activo" value="">
 
         <!-- Fila 3: Mes, Año, Periodicidad, Nº Cuota -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1029,6 +1045,61 @@
           <button type="submit" id="btn-guardar-gasto" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition text-xs shadow-xs">Guardar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL POPUP CENTRADO: APLAZAMIENTO / ANTICIPO NAVIDAD ECI ==================== -->
+  <div id="modal-popup-eci" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80] hidden flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div class="flex items-center gap-2">
+          <div id="icono-popup-eci" class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs">
+            <i class="fa-solid fa-calculator"></i>
+          </div>
+          <h3 id="titulo-popup-eci" class="text-xs sm:text-sm font-bold text-slate-900">Configurar Aplazamiento</h3>
+        </div>
+        <button type="button" onclick="cancelarPopupECI()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 text-xs">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nº de plazos o cuotas *</label>
+          <input type="number" id="popup-eci-cuotas" min="1" max="96" value="3" oninput="calcularCuotasPopupECI()" placeholder="1 para pago único, o 3, 6, 12..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white">
+          <span class="text-[10px] text-slate-400 mt-0.5 block">Pon 1 si es pago único sin fraccionar.</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Precio producto (€) *</label>
+            <input type="number" step="0.01" inputmode="decimal" id="popup-eci-precio" oninput="calcularCuotasPopupECI()" placeholder="Ej. 300" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intereses (€)</label>
+            <input type="number" step="0.01" inputmode="decimal" id="popup-eci-intereses" oninput="calcularCuotasPopupECI()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white">
+          </div>
+        </div>
+
+        <!-- Tarjeta de Resultados (Cuota mensual y Total resultante) -->
+        <div class="p-3.5 bg-slate-900 text-white rounded-2xl flex items-center justify-between shadow-xs">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Cuota mensual</span>
+            <span id="popup-eci-res-cuota" class="text-xl font-black text-white mt-0.5 block">0,00 €</span>
+          </div>
+          <div class="text-right border-l border-slate-800 pl-3">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total resultante</span>
+            <span id="popup-eci-res-total" class="text-sm font-bold text-slate-200 mt-0.5 block">0,00 €</span>
+          </div>
+        </div>
+
+        <p id="popup-eci-info-fecha" class="text-[11px] text-slate-500 text-center font-medium leading-relaxed"></p>
+
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="cancelarPopupECI()" class="flex-1 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+          <button type="button" onclick="aplicarPopupECI()" class="flex-1 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 transition shadow-xs">Aceptar</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -6937,15 +7008,39 @@
       };
       const colorFinalCargar = mapaTraduccion[valColorOriginal] || valColorOriginal || (esECIEdit ? "rojo" : "");
 
+      const toggleNavidad = document.getElementById("toggle-anticipo-navidad");
+      const esNavidadFecha = (getVal("mes").toUpperCase() === "FEBRERO") && (parseInt(getVal("día") || getVal("dia"), 10) === 28);
+      const modoDetectado = esNavidadFecha ? "navidad" : "aplazamiento";
+
       if (esECIEdit && (precioProdGuardado || interesesGuardados)) {
-        if (document.getElementById("form-eci-base")) document.getElementById("form-eci-base").value = precioProdGuardado;
-        if (document.getElementById("form-eci-intereses")) document.getElementById("form-eci-intereses").value = interesesGuardados;
-        if (toggleECI) toggleECI.checked = true;
-        toggleCamposInteresesECI(true);
+        document.getElementById("form-eci-base").value = precioProdGuardado;
+        document.getElementById("form-eci-intereses").value = interesesGuardados;
+        document.getElementById("form-eci-modo-activo").value = modoDetectado;
+
+        if (toggleECI) toggleECI.checked = (modoDetectado === "aplazamiento");
+        if (toggleNavidad) toggleNavidad.checked = (modoDetectado === "navidad");
+
+        if (blqECI) {
+          blqECI.classList.remove("hidden");
+          const tituloBlq = document.getElementById("label-eci-titulo-bloque");
+          if (tituloBlq) {
+            tituloBlq.innerHTML = modoDetectado === "navidad"
+              ? `<i class="fa-solid fa-gift text-emerald-600"></i> Desglose Anticipo de Navidad El Corte Inglés`
+              : `<i class="fa-solid fa-calculator text-amber-600"></i> Desglose Financiación El Corte Inglés`;
+          }
+        }
+        recalcularFinanciacionECI();
+
+        inputCantEdit.readOnly = true;
+        inputCantEdit.classList.remove("bg-slate-50", "focus:bg-white");
+        inputCantEdit.classList.add("bg-slate-100", "text-slate-500", "cursor-not-allowed");
       } else {
-        if (document.getElementById("form-eci-base")) document.getElementById("form-eci-base").value = "";
-        if (document.getElementById("form-eci-intereses")) document.getElementById("form-eci-intereses").value = "";
+        document.getElementById("form-eci-base").value = "";
+        document.getElementById("form-eci-intereses").value = "";
+        document.getElementById("form-eci-cuota-mensual").value = "";
+        document.getElementById("form-eci-modo-activo").value = "";
         if (toggleECI) toggleECI.checked = false;
+        if (toggleNavidad) toggleNavidad.checked = false;
         if (blqECI) blqECI.classList.add("hidden");
       }
 
@@ -7223,80 +7318,137 @@
 
     function aplicarReglaElCorteInglesSiProcede() {
       const emp = (document.getElementById("form-empresa").value || "").trim().toUpperCase();
-      const esECI = emp.includes("CORTE ING") || emp.includes("ECI");
-      const btnIntereses = document.getElementById("btn-toggle-intereses-eci");
-      if (btnIntereses) btnIntereses.classList.toggle("hidden", !esECI);
+      const con = (document.getElementById("form-concepto").value || "").trim().toUpperCase();
+      const esECI = emp.includes("CORTE ING") || emp.includes("ECI") || con.includes("CORTE ING") || con.includes("ECI");
+      const btnECI = document.getElementById("btn-toggle-intereses-eci");
+      if (btnECI) btnECI.classList.toggle("hidden", !esECI);
 
-      // Si es un gasto nuevo y es El Corte Inglés, aplicar automáticamente el ciclo contable
       const esNuevo = !document.getElementById("form-id").value;
-      if (esECI && esNuevo) {
-        document.getElementById("form-dia").value = 31;
-        // Mes contable en que se computa: saltar al ciclo siguiente (+2 meses sobre la compra actual)
-        const ahora = new Date();
-        const mesCompraIdx = ahora.getMonth();
-        // Compra en Noviembre -> Pago fin de Diciembre -> Computado en ENERO
-        const fechaContable = new Date(ahora.getFullYear(), mesCompraIdx + 2, 1);
-        document.getElementById("form-mes").value = MESES_LISTA[fechaContable.getMonth()];
-        document.getElementById("form-ano").value = fechaContable.getFullYear().toString();
-
-        // Último día del mes posterior al de la compra (ej. 31/12/2026)
-        const ultimoDiaMesPago = new Date(ahora.getFullYear(), mesCompraIdx + 2, 0);
-        const yyyyP = ultimoDiaMesPago.getFullYear();
-        const mmP = String(ultimoDiaMesPago.getMonth() + 1).padStart(2, "0");
-        const ddP = String(ultimoDiaMesPago.getDate()).padStart(2, "0");
-        document.getElementById("form-dia").value = ultimoDiaMesPago.getDate();
-        document.getElementById("form-fecha-pago").value = `${yyyyP}-${mmP}-${ddP}`;
+      if (esECI && esNuevo && !document.getElementById("form-eci-modo-activo").value) {
+        configurarFechaEciEstandar();
       }
     }
 
-    function toggleCamposInteresesECI(activado) {
-      const blq = document.getElementById("bloque-intereses-eci");
-      const inputCant = document.getElementById("form-cantidad");
-      if (!blq || !inputCant) return;
-      blq.classList.toggle("hidden", !activado);
+    function configurarFechaEciEstandar() {
+      const ahora = new Date();
+      const mesCompraIdx = ahora.getMonth();
+      const fechaContable = new Date(ahora.getFullYear(), mesCompraIdx + 2, 1);
+      document.getElementById("form-mes").value = MESES_LISTA[fechaContable.getMonth()];
+      document.getElementById("form-ano").value = fechaContable.getFullYear().toString();
 
-      if (activado) {
-        // Cambiar periodicidad a Gasto Puntual para mostrar Nº Cuotas
-        document.getElementById("form-periodicidad").value = "Gasto Puntual";
-        actualizarCamposRecurrencia();
+      const ultimoDiaMesPago = new Date(ahora.getFullYear(), mesCompraIdx + 2, 0);
+      const yyyyP = ultimoDiaMesPago.getFullYear();
+      const mmP = String(ultimoDiaMesPago.getMonth() + 1).padStart(2, "0");
+      const ddP = String(ultimoDiaMesPago.getDate()).padStart(2, "0");
+      document.getElementById("form-dia").value = ultimoDiaMesPago.getDate();
+      document.getElementById("form-fecha-pago").value = `${yyyyP}-${mmP}-${ddP}`;
+    }
 
-        // Seleccionar por defecto la etiqueta roja de Gasto Puntual
-        seleccionarEtiquetaColor("rojo");
+    let modoPopupECI = "aplazamiento"; // 'aplazamiento' o 'navidad'
 
-        // Sombrear Cantidad en gris (solo lectura)
-        inputCant.readOnly = true;
-        inputCant.classList.remove("bg-slate-50", "focus:bg-white");
-        inputCant.classList.add("bg-slate-100", "text-slate-500", "cursor-not-allowed");
+    function conmutarModoECI(modo, activado) {
+      const tAplaz = document.getElementById("toggle-intereses-eci");
+      const tNavidad = document.getElementById("toggle-anticipo-navidad");
+      const blqDesglose = document.getElementById("bloque-intereses-eci");
 
-        const cantActual = parseFloat(inputCant.value) || 0;
-        if (cantActual > 0 && !document.getElementById("form-eci-base").value) {
-          document.getElementById("form-eci-base").value = cantActual;
-        }
-        recalcularFinanciacionECI();
-      } else {
-        // Restaurar Cantidad editable
+      if (!activado) {
+        document.getElementById("form-eci-modo-activo").value = "";
+        document.getElementById("form-eci-base").value = "";
+        document.getElementById("form-eci-intereses").value = "";
+        document.getElementById("form-eci-cuota-mensual").value = "";
+        if (blqDesglose) blqDesglose.classList.add("hidden");
+
+        const inputCant = document.getElementById("form-cantidad");
         inputCant.readOnly = false;
         inputCant.classList.add("bg-slate-50", "focus:bg-white");
         inputCant.classList.remove("bg-slate-100", "text-slate-500", "cursor-not-allowed");
+        configurarFechaEciEstandar();
+        return;
+      }
 
-        const base = parseFloat(document.getElementById("form-eci-base").value) || 0;
-        if (base > 0) {
-          inputCant.value = base.toFixed(2);
+      if (modo === "aplazamiento") {
+        if (tNavidad) tNavidad.checked = false;
+      } else {
+        if (tAplaz) tAplaz.checked = false;
+      }
+
+      modoPopupECI = modo;
+      abrirPopupECI(modo);
+    }
+
+    function abrirPopupECI(modo) {
+      const modal = document.getElementById("modal-popup-eci");
+      const titulo = document.getElementById("titulo-popup-eci");
+      const icono = document.getElementById("icono-popup-eci");
+
+      if (modo === "navidad") {
+        titulo.textContent = "Anticipo de Navidad El Corte Inglés";
+        icono.className = "w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs";
+        icono.innerHTML = `<i class="fa-solid fa-gift"></i>`;
+      } else {
+        titulo.textContent = "Aplazamiento El Corte Inglés";
+        icono.className = "w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs";
+        icono.innerHTML = `<i class="fa-solid fa-calculator"></i>`;
+      }
+
+      const baseActual = document.getElementById("form-eci-base").value || document.getElementById("form-cantidad").value || "";
+      document.getElementById("popup-eci-precio").value = baseActual;
+      document.getElementById("popup-eci-intereses").value = document.getElementById("form-eci-intereses").value || "";
+
+      let cuotaTxt = (document.getElementById("form-cuota").value || "").trim();
+      let nCuotas = 3;
+      const m = cuotaTxt.match(/\/(\d+)$/) || cuotaTxt.match(/^(\d+)$/);
+      if (m && parseInt(m[1], 10) >= 1) nCuotas = parseInt(m[1], 10);
+      document.getElementById("popup-eci-cuotas").value = nCuotas;
+
+      calcularCuotasPopupECI();
+      modal.classList.remove("hidden");
+    }
+
+    function cancelarPopupECI() {
+      document.getElementById("modal-popup-eci").classList.add("hidden");
+      if (!document.getElementById("form-eci-modo-activo").value) {
+        const tAplaz = document.getElementById("toggle-intereses-eci");
+        const tNavidad = document.getElementById("toggle-anticipo-navidad");
+        if (tAplaz) tAplaz.checked = false;
+        if (tNavidad) tNavidad.checked = false;
+      }
+    }
+
+    function calcularCuotasPopupECI() {
+      const nCuotas = Math.max(1, parseInt(document.getElementById("popup-eci-cuotas").value, 10) || 1);
+      const precio = parseFloat(document.getElementById("popup-eci-precio").value) || 0;
+      const intereses = parseFloat(document.getElementById("popup-eci-intereses").value) || 0;
+      const total = precio + intereses;
+      const cuotaMensual = total / nCuotas;
+
+      const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+      document.getElementById("popup-eci-res-cuota").textContent = fmt(cuotaMensual);
+      document.getElementById("popup-eci-res-total").textContent = fmt(total);
+
+      const infoFecha = document.getElementById("popup-eci-info-fecha");
+      const ahora = new Date();
+      let anoCobro = ahora.getFullYear();
+      if (ahora.getMonth() >= 2) anoCobro++;
+
+      if (modoPopupECI === "navidad") {
+        if (nCuotas === 1) {
+          infoFecha.innerHTML = `<i class="fa-solid fa-calendar-check text-emerald-600 mr-1"></i> Se cobrará en <strong>pago único el 28/02/${anoCobro}</strong> (computado en Febrero).`;
+        } else {
+          infoFecha.innerHTML = `<i class="fa-solid fa-arrows-rotate text-emerald-600 mr-1"></i> Se fraccionará en <strong>${nCuotas} cuotas</strong> empezando la 1ª el <strong>28/02/${anoCobro}</strong>.`;
         }
+      } else {
+        infoFecha.innerHTML = `<i class="fa-solid fa-credit-card text-amber-600 mr-1"></i> Fraccionado en <strong>${nCuotas} cuotas</strong> con ciclo mensual estándar.`;
       }
     }
 
     function recalcularFinanciacionECI() {
-      const toggle = document.getElementById("toggle-intereses-eci");
-      if (!toggle || !toggle.checked) return;
-
       const base = parseFloat(document.getElementById("form-eci-base").value) || 0;
       const intereses = parseFloat(document.getElementById("form-eci-intereses").value) || 0;
       const total = base + intereses;
 
-      // Leer cuotas del campo Nº Cuotas o del total de cuotas
-      const cuotaTxt = (document.getElementById("form-cuota").value || "").trim();
-      let nCuotas = parseInt(document.getElementById("form-total-cuotas")?.value, 10) || 1;
+      let cuotaTxt = (document.getElementById("form-cuota").value || "").trim();
+      let nCuotas = 1;
       const m = cuotaTxt.match(/\/(\d+)$/) || cuotaTxt.match(/^(\d+)$/);
       if (m && parseInt(m[1], 10) > 1) {
         nCuotas = parseInt(m[1], 10);
@@ -7304,9 +7456,7 @@
 
       if (total > 0) {
         const importePorCuota = total / nCuotas;
-        // En Cantidad (€) se muestra el TOTAL (ej. 1044.00)
         document.getElementById("form-cantidad").value = total.toFixed(2);
-        // En Cuota mensual (€) se muestra lo que se cobra cada mes (ej. 348.00)
         const inputCuotaMensual = document.getElementById("form-eci-cuota-mensual");
         if (inputCuotaMensual) inputCuotaMensual.value = importePorCuota.toFixed(2);
 
@@ -7314,11 +7464,76 @@
         if (label) {
           label.textContent = `${nCuotas} cuotas de ${importePorCuota.toFixed(2).replace(".", ",")} € (Total: ${total.toFixed(2).replace(".", ",")} €)`;
         }
-      } else {
-        document.getElementById("form-cantidad").value = "";
-        const inputCuotaMensual = document.getElementById("form-eci-cuota-mensual");
-        if (inputCuotaMensual) inputCuotaMensual.value = "";
       }
+    }
+
+    function aplicarPopupECI() {
+      const nCuotas = Math.max(1, parseInt(document.getElementById("popup-eci-cuotas").value, 10) || 1);
+      const precio = parseFloat(document.getElementById("popup-eci-precio").value) || 0;
+      const intereses = parseFloat(document.getElementById("popup-eci-intereses").value) || 0;
+
+      if (precio <= 0) {
+        alert("Por favor, introduce el precio del producto.");
+        document.getElementById("popup-eci-precio").focus();
+        return;
+      }
+
+      const total = precio + intereses;
+      const cuotaMensual = total / nCuotas;
+
+      // 1. Asignar valores a los campos
+      document.getElementById("form-eci-base").value = precio.toFixed(2);
+      document.getElementById("form-eci-intereses").value = intereses.toFixed(2);
+      document.getElementById("form-eci-cuota-mensual").value = cuotaMensual.toFixed(2);
+      document.getElementById("form-eci-modo-activo").value = modoPopupECI;
+
+      const inputCant = document.getElementById("form-cantidad");
+      inputCant.value = total.toFixed(2);
+      inputCant.readOnly = true;
+      inputCant.classList.remove("bg-slate-50", "focus:bg-white");
+      inputCant.classList.add("bg-slate-100", "text-slate-500", "cursor-not-allowed");
+
+      document.getElementById("form-periodicidad").value = (nCuotas > 1) ? "Gasto Puntual" : "Gasto Puntual";
+      actualizarCamposRecurrencia();
+      seleccionarEtiquetaColor("rojo");
+
+      if (nCuotas > 1) {
+        document.getElementById("form-cuota").value = `1/${nCuotas}`;
+      } else {
+        document.getElementById("form-cuota").value = "";
+      }
+
+      // 2. Mostrar la tarjeta amarilla de Desglose
+      const blqDesglose = document.getElementById("bloque-intereses-eci");
+      if (blqDesglose) {
+        blqDesglose.classList.remove("hidden");
+        const tituloBlq = document.getElementById("label-eci-titulo-bloque");
+        if (tituloBlq) {
+          tituloBlq.innerHTML = modoPopupECI === "navidad"
+            ? `<i class="fa-solid fa-gift text-emerald-600"></i> Desglose Anticipo de Navidad El Corte Inglés`
+            : `<i class="fa-solid fa-calculator text-amber-600"></i> Desglose Financiación El Corte Inglés`;
+        }
+        const label = document.getElementById("label-eci-cuota-calculada");
+        if (label) {
+          label.textContent = `${nCuotas} cuotas de ${cuotaMensual.toFixed(2).replace(".", ",")} € (Total: ${total.toFixed(2).replace(".", ",")} €)`;
+        }
+      }
+
+      // 3. Ajuste de fecha según modalidad
+      if (modoPopupECI === "navidad") {
+        const ahora = new Date();
+        let anoCobro = ahora.getFullYear();
+        if (ahora.getMonth() >= 2) anoCobro++;
+
+        document.getElementById("form-dia").value = 28;
+        document.getElementById("form-fecha-pago").value = `${anoCobro}-02-28`;
+        document.getElementById("form-mes").value = "FEBRERO";
+        document.getElementById("form-ano").value = anoCobro.toString();
+      } else {
+        configurarFechaEciEstandar();
+      }
+
+      document.getElementById("modal-popup-eci").classList.add("hidden");
     }
 
     function seleccionarEmpresaDropdown(valor) {
@@ -7495,14 +7710,24 @@
       document.getElementById("form-concepto").value = "";
       document.getElementById("form-categoria").value = "";
       document.getElementById("form-empresa").value = "";
-      const blqECI = document.getElementById("bloque-intereses-eci");
-      if (blqECI) blqECI.classList.add("hidden");
       const btnECI = document.getElementById("btn-toggle-intereses-eci");
       if (btnECI) btnECI.classList.add("hidden");
       const toggleECI = document.getElementById("toggle-intereses-eci");
       if (toggleECI) toggleECI.checked = false;
-      if (document.getElementById("form-eci-base")) document.getElementById("form-eci-base").value = "";
-      if (document.getElementById("form-eci-intereses")) document.getElementById("form-eci-intereses").value = "";
+      const toggleNavidad = document.getElementById("toggle-anticipo-navidad");
+      if (toggleNavidad) toggleNavidad.checked = false;
+      const blqECI = document.getElementById("bloque-intereses-eci");
+      if (blqECI) blqECI.classList.add("hidden");
+      document.getElementById("form-eci-base").value = "";
+      document.getElementById("form-eci-intereses").value = "";
+      document.getElementById("form-eci-cuota-mensual").value = "";
+      document.getElementById("form-eci-modo-activo").value = "";
+      const inputCantInit = document.getElementById("form-cantidad");
+      if (inputCantInit) {
+        inputCantInit.readOnly = false;
+        inputCantInit.classList.add("bg-slate-50", "focus:bg-white");
+        inputCantInit.classList.remove("bg-slate-100", "text-slate-500", "cursor-not-allowed");
+      }
       const ahora = new Date();
       document.getElementById("form-mes").value = document.getElementById("filtro-mes")?.value || MESES_LISTA[ahora.getMonth()];
       document.getElementById("form-ano").value = document.getElementById("filtro-ano")?.value || ahora.getFullYear().toString();
@@ -7670,7 +7895,7 @@
               pagado: k === 0 ? document.getElementById("form-pagado").value : "NO",
               fechaPago: k === 0 ? document.getElementById("form-fecha-pago").value : "",
               dia: document.getElementById("form-dia").value,
-              cantidad: (document.getElementById("toggle-intereses-eci")?.checked && document.getElementById("form-eci-cuota-mensual")?.value)
+              cantidad: (document.getElementById("form-eci-modo-activo")?.value && document.getElementById("form-eci-cuota-mensual")?.value)
                 ? document.getElementById("form-eci-cuota-mensual").value
                 : document.getElementById("form-cantidad").value,
               mes: MESES_LISTA[mesIdxIter],
@@ -7710,8 +7935,8 @@
         periodicidad: (periodicidad === "Gasto Puntual" && filasLote.length > 0) ? "Mensual" : periodicidad,
         cuota: cuotaFinalPrimerRegistro,
         notas: document.getElementById("form-notas").value.trim(),
-        precioProducto: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-base")?.value || "") : "",
-        intereses: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-intereses")?.value || "") : "",
+        precioProducto: document.getElementById("form-eci-modo-activo")?.value ? (document.getElementById("form-eci-base")?.value || "") : "",
+        intereses: document.getElementById("form-eci-modo-activo")?.value ? (document.getElementById("form-eci-intereses")?.value || "") : "",
         urlWeb: urlWebRaw,
         pdfBase64: pdfBase64,
         imgBase64: imgBase64,
