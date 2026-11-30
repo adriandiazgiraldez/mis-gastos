@@ -2083,10 +2083,26 @@
           </div>
         </div>
 
-        <!-- Empresa -->
-        <div>
+        <!-- Empresa con Dropdown y Favicon -->
+        <div class="relative">
           <label class="block text-[11px] font-semibold text-slate-500 mb-1">Empresa / Taller</label>
-          <input type="text" id="mant-empresa" placeholder="Ej. AMAZON, AUTORECAMBIOS La Pila, ARREGLO POR MI CUENTA..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          <div class="relative">
+            <input type="text" id="mant-empresa" autocomplete="off"
+              onfocus="mostrarDropdownEmpresasMant()" oninput="filtrarDropdownEmpresasMant()"
+              placeholder="Ej. AMAZON, AUTORECAMBIOS La Pila, ARREGLO POR MI CUENTA..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <i class="fa-solid fa-chevron-down absolute right-3.5 top-3 text-[10px] text-slate-400 pointer-events-none"></i>
+          </div>
+          <div id="dropdown-mant-empresas" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100"></div>
+        </div>
+
+<!-- URL Favicon (opcional) -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">URL Favicon empresa (opcional)</label>
+          <div class="relative">
+            <i class="fa-solid fa-globe absolute left-3 top-2.5 text-xs text-slate-400"></i>
+            <input type="text" id="mant-url-icono" placeholder="Ej. amazon.es, norauto.es..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
         </div>
 
         <!-- Enlace del producto (URL) -->
@@ -10171,6 +10187,11 @@ const MAPA_COLORES_TIPO_INGRESO = {
       if (inpTipo && drpTipo && !inpTipo.contains(e.target) && !drpTipo.contains(e.target)) {
         drpTipo.classList.add("hidden");
       }
+      const inpEmpMant = document.getElementById("mant-empresa");
+      const drpEmpMant = document.getElementById("dropdown-mant-empresas");
+      if (inpEmpMant && drpEmpMant && !inpEmpMant.contains(e.target) && !drpEmpMant.contains(e.target)) {
+        drpEmpMant.classList.add("hidden");
+      }
     });
 
     async function abrirPdfIngreso(valor) {
@@ -10343,6 +10364,81 @@ const MAPA_COLORES_TIPO_INGRESO = {
       }
     }
 
+    function mostrarDropdownEmpresasMant() {
+      filtrarDropdownEmpresasMant();
+      document.getElementById("dropdown-mant-empresas")?.classList.remove("hidden");
+    }
+
+    function obtenerFaviconEmpresaMant(nombreEmpresa) {
+      const empUpper = (nombreEmpresa || "").trim().toUpperCase();
+      if (!empUpper) return "";
+
+      // 1. Buscar en la propia hoja de Mantenimientos
+      const idxEmpM = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxFavM = headersSeccionActual.findIndex(h => h.toLowerCase().includes("favicon"));
+      if (idxEmpM !== -1 && idxFavM !== -1) {
+        const filaM = filasSeccionActual.find(f =>
+          (f[idxEmpM] || "").toString().trim().toUpperCase() === empUpper &&
+          (f[idxFavM] || "").toString().trim() !== ""
+        );
+        if (filaM) return filaM[idxFavM].toString().trim();
+      }
+
+      // 2. Buscar en Mis Gastos o en caché local
+      const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
+      return obtenerFaviconDeSheet(empUpper) || iconosGuardados[empUpper] || "";
+    }
+
+    function obtenerIconoHtmlEmpresaMant(nombreEmpresa) {
+      const fav = obtenerFaviconEmpresaMant(nombreEmpresa);
+      if (fav && fav.startsWith("url:")) {
+        const dom = fav.slice(4);
+        return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=32" alt="" class="w-4 h-4 rounded-xs shrink-0">`;
+      }
+      return obtenerHtmlIconoConcepto(nombreEmpresa);
+    }
+
+    function filtrarDropdownEmpresasMant() {
+      const dropdown = document.getElementById("dropdown-mant-empresas");
+      if (!dropdown) return;
+
+      const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+      const filtro = (document.getElementById("mant-empresa")?.value || "").toLowerCase().trim();
+
+      // Solo empresas registradas en la hoja Mantenimientos
+      const enHojaMant = idxEmp !== -1 ? filasSeccionActual.map(f => (f[idxEmp] || "").toString().trim()).filter(Boolean) : [];
+      const unicas = [...new Set(enHojaMant)]
+        .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+      const filtradas = filtro ? unicas.filter(emp => emp.toLowerCase().includes(filtro)) : unicas;
+
+      if (filtradas.length === 0) {
+        const valActual = document.getElementById("mant-empresa")?.value || "";
+        dropdown.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-400">Nueva empresa: "${valActual}"</div>`;
+        return;
+      }
+
+      dropdown.innerHTML = filtradas.map(emp => {
+        const seguro = emp.replace(/'/g, "\\'");
+        return `<button type="button" onclick="seleccionarEmpresaMantDropdown('${seguro}')" class="w-full text-left px-3.5 py-2 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
+          <div class="w-5 h-5 flex items-center justify-center shrink-0">${obtenerIconoHtmlEmpresaMant(emp)}</div>
+          <span class="truncate font-medium">${emp}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function seleccionarEmpresaMantDropdown(valor) {
+      const input = document.getElementById("mant-empresa");
+      if (input) input.value = valor;
+      document.getElementById("dropdown-mant-empresas")?.classList.add("hidden");
+
+      const fav = obtenerFaviconEmpresaMant(valor);
+      const inputFav = document.getElementById("mant-url-icono");
+      if (inputFav) {
+        inputFav.value = fav.startsWith("url:") ? fav.slice(4) : "";
+      }
+    }
+
     function abrirModalMantenimiento(idEditar = null) {
       const modal = document.getElementById("modal-mantenimiento");
       const btnEliminar = document.getElementById("btn-eliminar-mant");
@@ -10371,7 +10467,10 @@ const MAPA_COLORES_TIPO_INGRESO = {
           document.getElementById("mant-descripcion").value = getV("descrip");
           document.getElementById("mant-precio").value = getV("precio").replace(/[€\s]/g, "").replace(",", ".");
           document.getElementById("mant-km").value = getV("km").replace(/\./g, "").trim();
-          document.getElementById("mant-empresa").value = getV("empresa");
+          const empVal = getV("empresa");
+          document.getElementById("mant-empresa").value = empVal;
+          const favVal = getV("favicon") || obtenerFaviconEmpresaMant(empVal);
+          document.getElementById("mant-url-icono").value = favVal.startsWith("url:") ? favVal.slice(4) : favVal;
           document.getElementById("mant-enlace").value = getV("enlace");
           document.getElementById("mant-notas").value = getV("nota");
           document.getElementById("texto-mant-pdf").textContent = getV("pdf") ? "Conservar archivo" : "Adjuntar PDF";
@@ -10390,6 +10489,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         document.getElementById("mant-precio").value = "0.00";
         document.getElementById("mant-km").value = "";
         document.getElementById("mant-empresa").value = "";
+        document.getElementById("mant-url-icono").value = "";
         document.getElementById("mant-enlace").value = "";
         document.getElementById("mant-notas").value = "";
         document.getElementById("mant-file-pdf").value = "";
@@ -10404,6 +10504,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
     }
 
     function cerrarModalMantenimiento() {
+      document.getElementById("dropdown-mant-empresas")?.classList.add("hidden");
       document.getElementById("modal-mantenimiento").classList.add("hidden");
       document.body.classList.remove("overflow-hidden");
     }
@@ -10567,7 +10668,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-[11px] font-bold text-slate-800">${fecha}</span>
                   ${km ? `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold px-1.5 py-0.2 rounded-md"><i class="fa-solid fa-gauge text-[9px] mr-1"></i>${km} km</span>` : ""}
-                  ${emp ? `<span class="bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold px-1.5 py-0.2 rounded-md truncate max-w-[200px]"><i class="fa-regular fa-building text-[9px] mr-1"></i>${emp}</span>` : ""}
+                  ${emp ? `<span class="inline-flex items-center gap-1 bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md truncate max-w-[220px]">${obtenerIconoHtmlEmpresaMant(emp)}<span class="truncate">${emp}</span></span>` : ""}
                 </div>
                 <p class="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed font-medium">${desc}</p>
                 ${notas ? `<p class="text-[11px] text-blue-800 italic leading-snug">${notas}</p>` : ""}
@@ -10630,6 +10731,19 @@ const MAPA_COLORES_TIPO_INGRESO = {
         leerArchivoComoBase64(fileFoto)
       ]);
 
+      const empMant = document.getElementById("mant-empresa").value.trim();
+      const urlFavRaw = (document.getElementById("mant-url-icono")?.value || "").trim();
+      let valorFavMant = "";
+      if (urlFavRaw) {
+        const domLimpio = urlFavRaw.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0];
+        valorFavMant = "url:" + domLimpio;
+        if (empMant) {
+          const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
+          iconosGuardados[empMant.toUpperCase()] = valorFavMant;
+          localStorage.setItem("mis_gastos_iconos", JSON.stringify(iconosGuardados));
+        }
+      }
+
       const payload = {
         token: tokenActual,
         hoja: "MANTENIMIENTOS",
@@ -10642,7 +10756,8 @@ const MAPA_COLORES_TIPO_INGRESO = {
         precio: document.getElementById("mant-precio").value,
         km: document.getElementById("mant-km").value,
         notas: document.getElementById("mant-notas").value.trim(),
-        empresa: document.getElementById("mant-empresa").value.trim(),
+        empresa: empMant,
+        favicon: valorFavMant,
         enlace: document.getElementById("mant-enlace").value.trim(),
         pdfBase64: pdfBase64,
         imgBase64: fotoBase64,
