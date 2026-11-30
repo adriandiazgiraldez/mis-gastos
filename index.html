@@ -721,6 +721,55 @@
           </div>
         </section>
 
+        <!-- VISTA DASHBOARD: SEGUROS ACTUALES -->
+        <section id="vista-seguros" class="oculto space-y-6">
+          <!-- Tarjetas KPI Resumen -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Anual</span>
+              <p id="stat-seg-total" class="text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
+              <span id="sub-seg-total" class="text-[10px] text-slate-400 block mt-0.5">0 pólizas</span>
+            </div>
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Próximo Recibo</span>
+              <p id="stat-seg-proximo-imp" class="text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
+              <span id="sub-seg-proximo-fec" class="text-[10px] text-slate-400 block mt-0.5 truncate">Sin vencimientos</span>
+            </div>
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Compañía Top</span>
+              <p id="stat-seg-top" class="text-xl font-bold text-slate-900 mt-1 truncate">—</p>
+              <span id="sub-seg-top" class="text-[10px] text-emerald-600 font-semibold block mt-0.5">0,00 €</span>
+            </div>
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Media por Póliza</span>
+              <p id="stat-seg-media" class="text-2xl font-bold text-amber-600 mt-1">0,00 €</p>
+              <span class="text-[10px] text-slate-400 block mt-0.5">Coste promedio anual</span>
+            </div>
+          </div>
+
+          <!-- Buscador y Filtros -->
+          <div class="bg-white sm:border sm:border-slate-200/80 sm:rounded-2xl sm:shadow-2xs overflow-hidden">
+            <div class="p-3.5 sm:p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div class="relative flex-1 min-w-[200px] max-w-xl">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-xs text-slate-400"></i>
+                <input type="text" id="buscador-seguros" oninput="filtrarDashboardSeguros()" placeholder="Buscar por vehículo, vivienda, compañía, póliza..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-800 focus:outline-none focus:border-slate-400 focus:bg-white transition">
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <select id="filtro-compania-seg" onchange="filtrarDashboardSeguros()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+                  <option value="">Todas las compañías</option>
+                </select>
+                <button type="button" onclick="limpiarFiltrosSeguros()" title="Limpiar filtros" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95">
+                  <i class="fa-solid fa-arrow-rotate-left"></i>
+                  <span>Limpiar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Contenedor estilo BBVA -->
+            <div id="contenedor-seguros-bbva" class="px-1.5 py-2.5 sm:p-5 space-y-4 bg-slate-200/80"></div>
+          </div>
+        </section>
+
         <!-- VISTA DINÁMICA PARA OTRAS PESTAÑAS (SEGUROS, DOCUMENTOS, ETC.) -->
         <section id="vista-en-construccion" class="oculto space-y-4">
           <div class="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
@@ -2158,6 +2207,145 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL AÑADIR / EDITAR SEGURO ==================== -->
+  <div id="modal-seguro" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-slate-200 w-full max-w-xl max-h-[92dvh] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shadow-2xs border border-indigo-100">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <h3 id="modal-seg-titulo" class="text-sm font-bold text-slate-900">Añadir Seguro</h3>
+        </div>
+        <button type="button" onclick="cerrarModalSeguro()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="guardarSeguro(event)" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
+        <input type="hidden" id="seg-id" value="">
+
+        <!-- Vehículo | Vivienda y Precio -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Vehículo | Vivienda *</label>
+            <input type="text" id="seg-entidad" required placeholder="Ej. MERCEDES | 0429 KSZ, PISO PILAS..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs uppercase font-semibold focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Precio (€) *</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="ajustarInputSeg('seg-precio', -10)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 transition active:scale-90 shadow-2xs"><i class="fa-solid fa-minus text-[10px]"></i></button>
+              <input type="number" step="0.01" inputmode="decimal" id="seg-precio" value="0.00" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-center text-slate-900 focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="ajustarInputSeg('seg-precio', 10)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 transition active:scale-90 shadow-2xs"><i class="fa-solid fa-plus text-[10px]"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compañía Seguro con Dropdown + Favicon y URL Favicon -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="relative">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Compañía Seguro *</label>
+            <div class="relative">
+              <input type="text" id="seg-compania" required autocomplete="off"
+                onfocus="mostrarDropdownCompaniasSeguro()" oninput="filtrarDropdownCompaniasSeguro()"
+                placeholder="Ej. FIATC, MAPFRE, AURA..."
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+              <i class="fa-solid fa-chevron-down absolute right-3.5 top-3 text-[10px] text-slate-400 pointer-events-none"></i>
+            </div>
+            <div id="dropdown-seg-companias" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100"></div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">URL Favicon compañía (opcional)</label>
+            <div class="relative">
+              <i class="fa-solid fa-globe absolute left-3 top-2.5 text-xs text-slate-400"></i>
+              <input type="text" id="seg-url-icono" placeholder="Ej. fiatc.es, mapfre.es..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- Nº Póliza y Tipo de Cobertura -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nº Póliza</label>
+            <input type="text" id="seg-poliza" placeholder="Ej. 123456789" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de Cobertura</label>
+            <input type="text" id="seg-cobertura" placeholder="Ej. Todo Riesgo, Terceros..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+        </div>
+
+        <!-- Fechas: Inicio, Fin, Próximo recibo -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Inicio</label>
+            <input type="date" id="seg-fecha-inicio" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Fin</label>
+            <input type="date" id="seg-fecha-fin" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Próximo recibo</label>
+            <input type="date" id="seg-proximo-recibo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+        </div>
+
+        <!-- Adjuntos: Recibo PDF y Póliza PDF -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Recibo PDF</label>
+            <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
+              <i class="fa-regular fa-file-pdf text-rose-500 text-sm group-hover:scale-110 transition-transform"></i>
+              <span id="texto-seg-recibo-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar Recibo</span>
+              <input type="file" id="seg-file-recibo-pdf" accept="application/pdf" onchange="mostrarNombreArchivo('seg-file-recibo-pdf', 'texto-seg-recibo-pdf', 'Recibo adjuntado')" class="hidden">
+            </label>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Póliza PDF</label>
+            <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
+              <i class="fa-regular fa-file-pdf text-indigo-500 text-sm group-hover:scale-110 transition-transform"></i>
+              <span id="texto-seg-poliza-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar Póliza</span>
+              <input type="file" id="seg-file-poliza-pdf" accept="application/pdf" onchange="mostrarNombreArchivo('seg-file-poliza-pdf', 'texto-seg-poliza-pdf', 'Póliza adjuntada')" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <!-- Página Web y Cuenta Bancaria -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Página Web</label>
+            <div class="relative">
+              <i class="fa-solid fa-link absolute left-3 top-2.5 text-xs text-slate-400"></i>
+              <input type="url" id="seg-web" placeholder="https://..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cuenta Bancaria</label>
+            <input type="text" id="seg-cuenta" placeholder="Ej. BBVA, Santander..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+        </div>
+
+        <!-- Notas -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Notas</label>
+          <textarea id="seg-notas" rows="2" placeholder="Observaciones adicionales..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white resize-y"></textarea>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2.5">
+          <button type="button" id="btn-eliminar-seg" onclick="eliminarSeguroModal()" class="hidden px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold transition text-xs">
+            <i class="fa-regular fa-trash-can mr-1"></i> Eliminar
+          </button>
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button type="button" onclick="cerrarModalSeguro()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold transition text-xs">Cancelar</button>
+            <button type="submit" id="btn-guardar-seg" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition text-xs shadow-xs">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL GESTIONAR VEHÍCULOS ==================== -->
   <div id="modal-vehiculos" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white border border-slate-200 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
@@ -2881,6 +3069,10 @@
           } else if (seccionActualId === "mantenimientos") {
             poblarFiltrosMantenimientos();
             filtrarDashboardMantenimientos();
+          } else if (seccionActualId === "seguros") {
+            poblarFiltrosSeguros();
+            filtrarDashboardSeguros();
+            if (!silencioso) mostrarAvisoProximoSeguro();
           } else if (seccionActualId === "ingresos") {
             poblarSelectoresIngresos();
             filtrarTablaIngresos();
@@ -6295,6 +6487,8 @@
       if (vistaIngresosEl) vistaIngresosEl.classList.add("oculto");
       const vistaMantEl = document.getElementById("vista-mantenimientos");
       if (vistaMantEl) vistaMantEl.classList.add("oculto");
+      const vistaSegEl = document.getElementById("vista-seguros");
+      if (vistaSegEl) vistaSegEl.classList.add("oculto");
 
       if (id === "gastos-mensuales") {
         document.getElementById("vista-gastos-mensuales").classList.remove("oculto");
@@ -6327,6 +6521,11 @@
         document.getElementById("vista-gastos-mensuales").classList.add("oculto");
         document.getElementById("vista-en-construccion").classList.add("oculto");
         if (vistaMantEl) vistaMantEl.classList.remove("oculto");
+        cargarDatos(tokenActual, false, nombreHojaSheet);
+      } else if (id === "seguros") {
+        document.getElementById("vista-gastos-mensuales").classList.add("oculto");
+        document.getElementById("vista-en-construccion").classList.add("oculto");
+        if (vistaSegEl) vistaSegEl.classList.remove("oculto");
         cargarDatos(tokenActual, false, nombreHojaSheet);
       } else if (id === "combustible") {
         document.getElementById("vista-gastos-mensuales").classList.add("oculto");
@@ -7921,6 +8120,8 @@
         abrirModalIngreso();
       } else if (seccionActualId === "mantenimientos") {
         abrirModalMantenimiento();
+      } else if (seccionActualId === "seguros") {
+        abrirModalSeguro();
       } else {
         abrirModalGasto();
       }
@@ -10976,6 +11177,524 @@ const MAPA_COLORES_TIPO_INGRESO = {
         if (json.status !== "ok") throw new Error(json.message || "Error al eliminar");
         cerrarModalMantenimiento();
         await cargarDatos(tokenActual, true, "MANTENIMIENTOS");
+      } catch (err) {
+        alert("No se pudo eliminar: " + err.message);
+      }
+    }
+  /* ==================== SECCIÓN SEGUROS ACTUALES ==================== */
+    function poblarFiltrosSeguros() {
+      const idxComp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+      const selComp = document.getElementById("filtro-compania-seg");
+      if (selComp && idxComp !== -1) {
+        const companias = [...new Set(filasSeccionActual.map(f => (f[idxComp] || "").toString().trim()).filter(Boolean))].sort();
+        const prev = selComp.value;
+        selComp.innerHTML = `<option value="">Todas las compañías</option>` + companias.map(c => `<option value="${c}">${c}</option>`).join("");
+        if (prev) selComp.value = prev;
+      }
+    }
+
+    function limpiarFiltrosSeguros() {
+      document.getElementById("buscador-seguros").value = "";
+      document.getElementById("filtro-compania-seg").value = "";
+      filtrarDashboardSeguros();
+    }
+
+    function ajustarInputSeg(id, delta) {
+      reproducirBeep();
+      const el = document.getElementById(id);
+      const act = parseFloat(el.value) || 0;
+      el.value = Math.max(0, act + delta).toFixed(2);
+    }
+
+    function parsearFechaSeguro(str) {
+      const s = (str || "").toString().trim();
+      if (!s) return null;
+      if (s.includes("/")) {
+        const p = s.split("/");
+        if (p.length === 3) return new Date(parseInt(p[2], 10), parseInt(p[1], 10) - 1, parseInt(p[0], 10));
+      } else if (s.includes("-")) {
+        const p = s.split("-");
+        if (p.length === 3) {
+          return p[0].length === 4
+            ? new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10))
+            : new Date(parseInt(p[2], 10), parseInt(p[1], 10) - 1, parseInt(p[0], 10));
+        }
+      }
+      return null;
+    }
+
+    function obtenerFaviconCompaniaSeguro(nombreComp) {
+      const cUpper = (nombreComp || "").trim().toUpperCase();
+      if (!cUpper) return "";
+      const idxComp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+      const idxFav = headersSeccionActual.findIndex(h => h.toLowerCase().includes("favicon"));
+      if (idxComp !== -1 && idxFav !== -1) {
+        const fila = filasSeccionActual.find(f =>
+          (f[idxComp] || "").toString().trim().toUpperCase() === cUpper &&
+          (f[idxFav] || "").toString().trim() !== ""
+        );
+        if (fila) return fila[idxFav].toString().trim();
+      }
+      const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
+      return obtenerFaviconDeSheet(cUpper) || iconosGuardados[cUpper] || "";
+    }
+
+    function obtenerIconoHtmlCompaniaSeguro(nombreComp) {
+      const fav = obtenerFaviconCompaniaSeguro(nombreComp);
+      if (fav && fav.startsWith("url:")) {
+        const dom = fav.slice(4);
+        return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=32" alt="" class="w-4 h-4 rounded-xs shrink-0">`;
+      }
+      return obtenerHtmlIconoConcepto(nombreComp);
+    }
+
+    function mostrarDropdownCompaniasSeguro() {
+      filtrarDropdownCompaniasSeguro();
+      document.getElementById("dropdown-seg-companias")?.classList.remove("hidden");
+    }
+
+    function filtrarDropdownCompaniasSeguro() {
+      const dropdown = document.getElementById("dropdown-seg-companias");
+      if (!dropdown) return;
+      const idxComp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+      const filtro = (document.getElementById("seg-compania")?.value || "").toLowerCase().trim();
+      const enHoja = idxComp !== -1 ? filasSeccionActual.map(f => (f[idxComp] || "").toString().trim()).filter(Boolean) : [];
+      const unicas = [...new Set(enHoja)].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+      const filtradas = filtro ? unicas.filter(c => c.toLowerCase().includes(filtro)) : unicas;
+
+      if (filtradas.length === 0) {
+        const valActual = document.getElementById("seg-compania")?.value || "";
+        dropdown.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-400">Nueva compañía: "${valActual}"</div>`;
+        return;
+      }
+
+      dropdown.innerHTML = filtradas.map(comp => {
+        const seguro = comp.replace(/'/g, "\\'");
+        return `<button type="button" onclick="seleccionarCompaniaSeguroDropdown('${seguro}')" class="w-full text-left px-3.5 py-2 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
+          <div class="w-5 h-5 flex items-center justify-center shrink-0">${obtenerIconoHtmlCompaniaSeguro(comp)}</div>
+          <span class="truncate font-medium">${comp}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function seleccionarCompaniaSeguroDropdown(valor) {
+      const input = document.getElementById("seg-compania");
+      if (input) input.value = valor;
+      document.getElementById("dropdown-seg-companias")?.classList.add("hidden");
+      const fav = obtenerFaviconCompaniaSeguro(valor);
+      const inputFav = document.getElementById("seg-url-icono");
+      if (inputFav) inputFav.value = fav.startsWith("url:") ? fav.slice(4) : "";
+    }
+
+    document.addEventListener("click", (e) => {
+      const inpSeg = document.getElementById("seg-compania");
+      const drpSeg = document.getElementById("dropdown-seg-companias");
+      if (inpSeg && drpSeg && !inpSeg.contains(e.target) && !drpSeg.contains(e.target)) {
+        drpSeg.classList.add("hidden");
+      }
+    });
+
+    function mostrarAvisoProximoSeguro() {
+      const idxEnt = headersSeccionActual.findIndex(h => h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("vivienda"));
+      const idxComp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+      const idxPrecio = headersSeccionActual.findIndex(h => h.toLowerCase().includes("precio"));
+      const idxProx = headersSeccionActual.findIndex(h => h.toLowerCase().includes("próximo") || h.toLowerCase().includes("proximo"));
+      const idxFin = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fin"));
+
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+
+      const candidatos = [];
+      filasSeccionActual.forEach(f => {
+        const strFecha = (idxProx !== -1 && f[idxProx]) ? f[idxProx] : (idxFin !== -1 ? f[idxFin] : "");
+        const fecObj = parsearFechaSeguro(strFecha);
+        if (!fecObj || isNaN(fecObj.getTime())) return;
+        fecObj.setHours(0, 0, 0, 0);
+        if (fecObj >= hoy) {
+          const ent = idxEnt !== -1 ? (f[idxEnt] || "").toString().trim() : "";
+          const comp = idxComp !== -1 ? (f[idxComp] || "").toString().trim() : "";
+          const raw = idxPrecio !== -1 ? (f[idxPrecio] || "0").toString().replace(/[€\s]/g, "").replace(",", ".") : "0";
+          candidatos.push({
+            fechaObj: fecObj,
+            fechaStr: strFecha,
+            nombre: comp ? `${ent} (${comp})` : ent,
+            compania: comp || ent,
+            importe: parseFloat(raw) || 0
+          });
+        }
+      });
+
+      if (candidatos.length === 0) return;
+      candidatos.sort((a, b) => a.fechaObj - b.fechaObj);
+      const menorFecha = candidatos[0].fechaObj.getTime();
+      const proximos = candidatos.filter(c => c.fechaObj.getTime() === menorFecha);
+
+      const nombresDias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+      const fObj = proximos[0].fechaObj;
+      const dd = String(fObj.getDate()).padStart(2, "0");
+      const mm = String(fObj.getMonth() + 1).padStart(2, "0");
+      const yy = String(fObj.getFullYear()).slice(-2);
+      const fechaTexto = `${nombresDias[fObj.getDay()]} ${dd}/${mm}/${yy}`;
+
+      const encabezado = proximos.length > 1
+        ? `Los próximos recibos de seguro que vencen el <span class="text-amber-400 font-bold">${fechaTexto}</span> son:`
+        : `El próximo recibo de seguro que vence el <span class="text-amber-400 font-bold">${fechaTexto}</span> es:`;
+
+      const filasHTML = proximos.map(it => {
+        const impFmt = it.importe.toFixed(2).replace(".", ",") + "€";
+        return `<div class="flex items-center justify-between gap-3 text-xs sm:text-[13px] leading-relaxed">
+          <div class="flex items-center gap-2 min-w-0">
+            ${obtenerCirculoFaviconPopup(it.compania)}
+            <span class="text-white font-semibold truncate">${it.nombre}</span>
+          </div>
+          <span class="text-amber-400 font-bold whitespace-nowrap shrink-0 tabular-nums text-right">${impFmt}</span>
+        </div>`;
+      }).join("");
+
+      const popup = document.getElementById("popup-aviso-proximo");
+      const tituloEl = document.getElementById("titulo-aviso-proximo");
+      const textoEl = document.getElementById("texto-aviso-proximo");
+      if (!popup || !textoEl) return;
+
+      if (tituloEl) {
+        tituloEl.textContent = "Próximo Seguro";
+        tituloEl.className = "text-xs font-black uppercase tracking-wider text-amber-400";
+      }
+      textoEl.innerHTML = `<div class="space-y-2.5"><p class="text-slate-200 text-xs sm:text-[13px] leading-snug">${encabezado}</p><div class="space-y-1 pt-0.5">${filasHTML}</div></div>`;
+      popup.classList.remove("hidden");
+      setTimeout(() => popup.classList.remove("opacity-0", "-translate-y-full"), 50);
+
+      if (temporizadorPopupAviso) clearTimeout(temporizadorPopupAviso);
+      temporizadorPopupAviso = setTimeout(() => cerrarAvisoProximo(), 10000);
+    }
+
+    function filtrarDashboardSeguros() {
+      const q = quitarAcentos(document.getElementById("buscador-seguros")?.value || "");
+      const compSel = document.getElementById("filtro-compania-seg")?.value || "";
+
+      const idxComp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+      const idxPrecio = headersSeccionActual.findIndex(h => h.toLowerCase().includes("precio"));
+      const idxProx = headersSeccionActual.findIndex(h => h.toLowerCase().includes("próximo") || h.toLowerCase().includes("proximo"));
+      const idxFin = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fin"));
+
+      const parseC = (f) => {
+        if (idxPrecio === -1) return 0;
+        const raw = (f[idxPrecio] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        return parseFloat(raw) || 0;
+      };
+
+      const filtradas = filasSeccionActual.filter(f => {
+        if (q && !quitarAcentos(f.join(" ")).includes(q)) return false;
+        if (compSel && idxComp !== -1 && (f[idxComp] || "").toString().trim() !== compSel) return false;
+        return true;
+      });
+
+      const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+      const total = filtradas.reduce((acc, f) => acc + parseC(f), 0);
+      const media = filtradas.length > 0 ? total / filtradas.length : 0;
+
+      // Compañía top
+      const mapaComp = {};
+      filtradas.forEach(f => {
+        const c = idxComp !== -1 ? (f[idxComp] || "Otras").toString().trim() : "Otras";
+        mapaComp[c] = (mapaComp[c] || 0) + parseC(f);
+      });
+      const compTop = Object.keys(mapaComp).sort((a, b) => mapaComp[b] - mapaComp[a])[0] || "—";
+
+      // Próximo recibo
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      let proxItem = null;
+      filtradas.forEach(f => {
+        const strF = (idxProx !== -1 && f[idxProx]) ? f[idxProx] : (idxFin !== -1 ? f[idxFin] : "");
+        const fObj = parsearFechaSeguro(strF);
+        if (fObj && fObj >= hoy) {
+          if (!proxItem || fObj < proxItem.fechaObj) {
+            proxItem = { fechaObj: fObj, fechaStr: strF, importe: parseC(f) };
+          }
+        }
+      });
+
+      document.getElementById("stat-seg-total").textContent = fmt(total);
+      document.getElementById("sub-seg-total").textContent = `${filtradas.length} pólizas registradas`;
+      document.getElementById("stat-seg-proximo-imp").textContent = proxItem ? fmt(proxItem.importe) : "0,00 €";
+      document.getElementById("sub-seg-proximo-fec").textContent = proxItem ? `Vence: ${proxItem.fechaStr}` : "Sin vencimientos próximos";
+      document.getElementById("stat-seg-top").textContent = compTop;
+      document.getElementById("sub-seg-top").textContent = fmt(mapaComp[compTop] || 0);
+      document.getElementById("stat-seg-media").textContent = fmt(media);
+
+      renderizarSegurosBBVA(filtradas);
+    }
+
+    function renderizarSegurosBBVA(filas) {
+      const cont = document.getElementById("contenedor-seguros-bbva");
+      if (!cont) return;
+
+      if (filas.length === 0) {
+        cont.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">No se encontraron seguros registrados.</div>`;
+        return;
+      }
+
+      const idxId = headersSeccionActual.findIndex(h => h.trim().toUpperCase() === "ID");
+      const idxEnt = headersSeccionActual.findIndex(h => h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("vivienda"));
+      const idxPrecio = headersSeccionActual.findIndex(h => h.toLowerCase().includes("precio"));
+      const idxComp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+      const idxPoliza = headersSeccionActual.findIndex(h => h.toLowerCase().includes("póliza") && !h.toLowerCase().includes("pdf") || h.toLowerCase().includes("poliza") && !h.toLowerCase().includes("pdf"));
+      const idxCob = headersSeccionActual.findIndex(h => h.toLowerCase().includes("cobertura"));
+      const idxIni = headersSeccionActual.findIndex(h => h.toLowerCase().includes("inicio"));
+      const idxFin = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fin"));
+      const idxProx = headersSeccionActual.findIndex(h => h.toLowerCase().includes("próximo") || h.toLowerCase().includes("proximo"));
+      const idxRecPdf = headersSeccionActual.findIndex(h => h.toLowerCase().includes("recibo"));
+      const idxPolPdf = headersSeccionActual.findIndex(h => h.toLowerCase().includes("póliza pdf") || h.toLowerCase().includes("poliza pdf"));
+      const idxWeb = headersSeccionActual.findIndex(h => h.toLowerCase().includes("web"));
+      const idxNotas = headersSeccionActual.findIndex(h => h.toLowerCase().includes("nota"));
+      const idxCuenta = headersSeccionActual.findIndex(h => h.toLowerCase().includes("cuenta"));
+
+      const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+      const parseC = (f) => {
+        if (idxPrecio === -1) return 0;
+        const raw = (f[idxPrecio] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        return parseFloat(raw) || 0;
+      };
+
+      const html = filas.map(f => {
+        const id = idxId !== -1 ? f[idxId] : "";
+        const ent = idxEnt !== -1 ? (f[idxEnt] || "").toString().trim() : "Sin especificar";
+        const comp = idxComp !== -1 ? (f[idxComp] || "").toString().trim() : "";
+        const poliza = idxPoliza !== -1 ? (f[idxPoliza] || "").toString().trim() : "";
+        const cob = idxCob !== -1 ? (f[idxCob] || "").toString().trim() : "";
+        const ini = idxIni !== -1 ? (f[idxIni] || "").toString().trim() : "";
+        const fin = idxFin !== -1 ? (f[idxFin] || "").toString().trim() : "";
+        const prox = idxProx !== -1 ? (f[idxProx] || "").toString().trim() : "";
+        const recPdf = idxRecPdf !== -1 ? (f[idxRecPdf] || "").toString().trim() : "";
+        const polPdf = idxPolPdf !== -1 ? (f[idxPolPdf] || "").toString().trim() : "";
+        const web = idxWeb !== -1 ? (f[idxWeb] || "").toString().trim() : "";
+        const notas = idxNotas !== -1 ? (f[idxNotas] || "").toString().trim() : "";
+        const cuenta = idxCuenta !== -1 ? (f[idxCuenta] || "").toString().trim() : "";
+        const precioFmt = fmt(parseC(f));
+
+        let badges = "";
+        if (web.startsWith("http")) {
+          badges += `<a href="${web}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="Abrir web" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200 transition shadow-2xs"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a>`;
+        }
+        if (recPdf) {
+          badges += `<button type="button" onclick="event.stopPropagation(); abrirArchivoSeguro('${recPdf.replace(/'/g, "\\'")}', 'Recibo PDF')" title="Ver Recibo PDF" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 transition shadow-2xs"><i class="fa-solid fa-file-pdf text-xs"></i></button>`;
+        }
+        if (polPdf) {
+          badges += `<button type="button" onclick="event.stopPropagation(); abrirArchivoSeguro('${polPdf.replace(/'/g, "\\'")}', 'Póliza PDF')" title="Ver Póliza PDF" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 hover:bg-indigo-100 transition shadow-2xs"><i class="fa-solid fa-file-contract text-xs"></i></button>`;
+        }
+
+        return `
+          <div onclick="abrirModalSeguro('${id}')" class="bg-white rounded-2xl p-4 border border-slate-300 shadow-2xs hover:shadow-md transition cursor-pointer flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200/80 shadow-2xs overflow-hidden">
+                ${obtenerIconoHtmlCompaniaSeguro(comp || ent)}
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${ent}</h4>
+                  ${comp ? `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold px-2 py-0.5 rounded-md">${comp}</span>` : ""}
+                  ${cob ? `<span class="bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold px-2 py-0.5 rounded-md">${cob}</span>` : ""}
+                </div>
+                <div class="flex items-center gap-3 flex-wrap text-[11px] text-slate-500">
+                  ${poliza ? `<span><i class="fa-solid fa-hashtag text-[9px] mr-1"></i>${poliza}</span>` : ""}
+                  ${(ini || fin) ? `<span><i class="fa-regular fa-calendar text-[10px] mr-1"></i>${ini || "?"} → ${fin || "?"}</span>` : ""}
+                  ${prox ? `<span class="text-amber-700 font-semibold"><i class="fa-regular fa-bell text-[10px] mr-1"></i>Próx: ${prox}</span>` : ""}
+                  ${cuenta ? `<span><i class="fa-solid fa-building-columns text-[10px] mr-1"></i>${cuenta}</span>` : ""}
+                </div>
+                ${notas ? `<p class="text-[11px] text-blue-800 italic leading-snug">${notas}</p>` : ""}
+              </div>
+            </div>
+            <div class="text-right shrink-0 flex flex-col items-end gap-1.5 pl-2">
+              <span class="text-sm sm:text-base font-bold text-slate-900">${precioFmt}</span>
+              <div class="flex items-center gap-1.5">${badges}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      cont.innerHTML = html;
+    }
+
+    async function abrirArchivoSeguro(rutaOUrl, titulo) {
+      if (!rutaOUrl) return;
+      if (rutaOUrl.startsWith("http")) {
+        abrirVisorAdjunto(rutaOUrl, titulo || "Documento PDF", "pdf");
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&action=get_pdf&ruta=${encodeURIComponent(rutaOUrl)}`);
+        const json = await res.json();
+        if (json.status === "ok" && json.url) {
+          abrirVisorAdjunto(json.url, titulo || "Documento PDF", "pdf");
+        } else {
+          alert(json.message || "Archivo no localizado en Drive.");
+        }
+      } catch (e) {
+        alert("Error al cargar el archivo: " + e.message);
+      }
+    }
+
+    function abrirModalSeguro(idEditar = null) {
+      const modal = document.getElementById("modal-seguro");
+      const btnEliminar = document.getElementById("btn-eliminar-seg");
+      document.getElementById("seg-id").value = idEditar || "";
+
+      const aIso = (val) => {
+        if (!val) return "";
+        if (val.includes("/")) {
+          const [d, m, a] = val.split("/");
+          return `${a}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+        }
+        return val;
+      };
+
+      if (idEditar) {
+        document.getElementById("modal-seg-titulo").textContent = "Modificar Seguro";
+        btnEliminar.classList.remove("hidden");
+        const idxId = headersSeccionActual.findIndex(h => h.trim().toUpperCase() === "ID");
+        const fila = filasSeccionActual.find(f => (f[idxId] || "").toString() === idEditar.toString());
+        if (fila) {
+          const getV = (k) => {
+            const i = headersSeccionActual.findIndex(h => h.toLowerCase().includes(k));
+            return i !== -1 ? (fila[i] || "").toString().trim() : "";
+          };
+          document.getElementById("seg-entidad").value = getV("vehículo") || getV("vehiculo") || getV("vivienda");
+          document.getElementById("seg-precio").value = getV("precio").replace(/[€\s]/g, "").replace(",", ".");
+          const compVal = getV("compañ") || getV("compan");
+          document.getElementById("seg-compania").value = compVal;
+          const favVal = getV("favicon") || obtenerFaviconCompaniaSeguro(compVal);
+          document.getElementById("seg-url-icono").value = favVal.startsWith("url:") ? favVal.slice(4) : favVal;
+          document.getElementById("seg-poliza").value = getV("nº póliza") || getV("nº poliza") || getV("póliza") || getV("poliza");
+          document.getElementById("seg-cobertura").value = getV("cobertura");
+          document.getElementById("seg-fecha-inicio").value = aIso(getV("inicio"));
+          document.getElementById("seg-fecha-fin").value = aIso(getV("fin"));
+          document.getElementById("seg-proximo-recibo").value = aIso(getV("próximo") || getV("proximo"));
+          document.getElementById("seg-web").value = getV("web");
+          document.getElementById("seg-cuenta").value = getV("cuenta");
+          document.getElementById("seg-notas").value = getV("nota");
+          document.getElementById("texto-seg-recibo-pdf").textContent = getV("recibo") ? "Conservar recibo" : "Adjuntar Recibo";
+          document.getElementById("texto-seg-poliza-pdf").textContent = getV("póliza pdf") || getV("poliza pdf") ? "Conservar póliza" : "Adjuntar Póliza";
+        }
+      } else {
+        document.getElementById("modal-seg-titulo").textContent = "Añadir Seguro";
+        btnEliminar.classList.add("hidden");
+        const hoyIso = new Date().toISOString().split("T")[0];
+        document.getElementById("seg-entidad").value = "";
+        document.getElementById("seg-precio").value = "0.00";
+        document.getElementById("seg-compania").value = "";
+        document.getElementById("seg-url-icono").value = "";
+        document.getElementById("seg-poliza").value = "";
+        document.getElementById("seg-cobertura").value = "";
+        document.getElementById("seg-fecha-inicio").value = hoyIso;
+        document.getElementById("seg-fecha-fin").value = "";
+        document.getElementById("seg-proximo-recibo").value = "";
+        document.getElementById("seg-web").value = "";
+        document.getElementById("seg-cuenta").value = "";
+        document.getElementById("seg-notas").value = "";
+        document.getElementById("seg-file-recibo-pdf").value = "";
+        document.getElementById("seg-file-poliza-pdf").value = "";
+        document.getElementById("texto-seg-recibo-pdf").textContent = "Adjuntar Recibo";
+        document.getElementById("texto-seg-poliza-pdf").textContent = "Adjuntar Póliza";
+      }
+
+      document.body.classList.add("overflow-hidden");
+      modal.classList.remove("hidden");
+    }
+
+    function cerrarModalSeguro() {
+      document.getElementById("dropdown-seg-companias")?.classList.add("hidden");
+      document.getElementById("modal-seguro").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    async function guardarSeguro(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-guardar-seg");
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      const id = document.getElementById("seg-id").value;
+      const aEsp = (iso) => iso ? iso.split("-").reverse().join("/") : "";
+
+      const fileRecibo = document.getElementById("seg-file-recibo-pdf").files[0];
+      const filePoliza = document.getElementById("seg-file-poliza-pdf").files[0];
+      const [reciboBase64, polizaBase64] = await Promise.all([
+        leerArchivoComoBase64(fileRecibo),
+        leerArchivoComoBase64(filePoliza)
+      ]);
+
+      const compSeg = document.getElementById("seg-compania").value.trim();
+      const urlFavRaw = (document.getElementById("seg-url-icono")?.value || "").trim();
+      let valorFavSeg = "";
+      if (urlFavRaw) {
+        const domLimpio = urlFavRaw.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0];
+        valorFavSeg = "url:" + domLimpio;
+        if (compSeg) {
+          const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
+          iconosGuardados[compSeg.toUpperCase()] = valorFavSeg;
+          localStorage.setItem("mis_gastos_iconos", JSON.stringify(iconosGuardados));
+        }
+      }
+
+      const payload = {
+        token: tokenActual,
+        hoja: "SEGUROS",
+        action: id ? "edit" : "add",
+        id: id || undefined,
+        vehiculo: document.getElementById("seg-entidad").value.trim().toUpperCase(),
+        precio: document.getElementById("seg-precio").value,
+        compania: compSeg,
+        favicon: valorFavSeg,
+        poliza: document.getElementById("seg-poliza").value.trim(),
+        cobertura: document.getElementById("seg-cobertura").value.trim(),
+        fechaInicio: aEsp(document.getElementById("seg-fecha-inicio").value),
+        fechaFin: aEsp(document.getElementById("seg-fecha-fin").value),
+        proximoRecibo: aEsp(document.getElementById("seg-proximo-recibo").value),
+        urlWeb: document.getElementById("seg-web").value.trim(),
+        cuenta: document.getElementById("seg-cuenta").value.trim(),
+        notas: document.getElementById("seg-notas").value.trim(),
+        pdfBase64: reciboBase64,
+        polizaPdfBase64: polizaBase64
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "Error al guardar");
+        cerrarModalSeguro();
+        await cargarDatos(tokenActual, true, "SEGUROS");
+      } catch (err) {
+        alert("No se pudo guardar: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar";
+      }
+    }
+
+    async function eliminarSeguroModal() {
+      const id = document.getElementById("seg-id").value;
+      if (!id || !confirm("¿Eliminar este seguro?")) return;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: tokenActual,
+            hoja: "SEGUROS",
+            action: "delete",
+            id: id
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "Error al eliminar");
+        cerrarModalSeguro();
+        await cargarDatos(tokenActual, true, "SEGUROS");
       } catch (err) {
         alert("No se pudo eliminar: " + err.message);
       }
