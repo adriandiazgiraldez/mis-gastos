@@ -8859,18 +8859,59 @@
         return "#64748b";
       };
 
-      // 1. Listado inferior de Vehículos con bolita de color
+      // 1. Listado inferior de Vehículos con bolita de color y media de frecuencia entre repostajes
       const vehOrdenados = Object.keys(sumaPorVehiculo).sort((a, b) => sumaPorVehiculo[b] - sumaPorVehiculo[a]);
+
+      // Recopilar fechas reales por vehículo para calcular la media de días entre repostajes
+      const fechasPorVehiculo = {};
+      filasSeccionActual.forEach(f => {
+        const a = (f[idxAno] || "").toString().trim();
+        if (a !== anoCombustibleSel) return;
+        const v = idxVeh !== -1 ? (f[idxVeh] || "Otros").toString().trim() : "Otros";
+        const fRaw = idxFecha !== -1 ? (f[idxFecha] || "").toString().trim() : "";
+        if (!fRaw) return;
+
+        let fechaObj = null;
+        if (fRaw.includes("/")) {
+          const [d, m, y] = fRaw.split("/").map(Number);
+          if (d && m && y) fechaObj = new Date(y, m - 1, d);
+        } else if (fRaw.includes("-")) {
+          const p = fRaw.split("-").map(Number);
+          if (p.length === 3) {
+            fechaObj = p[0] > 1000 ? new Date(p[0], p[1] - 1, p[2]) : new Date(p[2], p[1] - 1, p[0]);
+          }
+        }
+
+        if (fechaObj && !isNaN(fechaObj.getTime())) {
+          if (!fechasPorVehiculo[v]) fechasPorVehiculo[v] = [];
+          fechasPorVehiculo[v].push(fechaObj.getTime());
+        }
+      });
+
       document.getElementById("resumen-comb-vehiculos").innerHTML = vehOrdenados.length
         ? vehOrdenados.map(v => {
             const pct = totalAno > 0 ? Math.round((sumaPorVehiculo[v] / totalAno) * 100) : 0;
             const col = obtenerColorVeh(v);
+
+            // Calcular media de días transcurridos entre repostajes
+            let mediaDiasTexto = "";
+            const timestamps = (fechasPorVehiculo[v] || []).sort((t1, t2) => t1 - t2);
+            if (timestamps.length >= 2) {
+              const diffTotalDias = (timestamps[timestamps.length - 1] - timestamps[0]) / (1000 * 60 * 60 * 24);
+              const mediaDias = diffTotalDias / (timestamps.length - 1);
+              const valorFmt = mediaDias.toFixed(1).replace(".", ",");
+              mediaDiasTexto = `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0"><i class="fa-regular fa-clock text-[9px] mr-1"></i>cada ${valorFmt} días</span>`;
+            }
+
             return `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs hover:bg-slate-50 transition">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs" style="background-color: ${col};"></span>
-                <div class="min-w-0">
-                  <span class="font-bold text-slate-800 block truncate">${v}</span>
-                  <span class="text-[10px] text-slate-400">${countPorVehiculo[v]} repostajes · ${pct}%</span>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-slate-800 truncate">${v}</span>
+                    ${mediaDiasTexto}
+                  </div>
+                  <span class="text-[10px] text-slate-400 block">${countPorVehiculo[v]} repostajes · ${pct}%</span>
                 </div>
               </div>
               <span class="font-bold text-slate-900 whitespace-nowrap pl-2">${fmt(sumaPorVehiculo[v])}</span>
