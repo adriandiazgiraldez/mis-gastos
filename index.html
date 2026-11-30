@@ -125,13 +125,6 @@
             <span class="sidebar-label truncate">Gastos Mensuales</span>
           </button>
 
-          <button onclick="irAProximoMes(this)" title="Próximo Mes" class="nav-btn w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
-            <div class="shrink-0 w-5 flex items-center justify-center">
-              <i class="fa-regular fa-calendar-plus text-sm"></i>
-            </div>
-            <span class="sidebar-label truncate">Próximo Mes</span>
-          </button>
-
           <button onclick="cambiarSeccion('anuales', 'Gastos Anuales', this, 'MIS GASTOS')" title="Gastos Anuales" class="nav-btn w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
             <div class="shrink-0 w-5 flex items-center justify-center">
               <i class="fa-solid fa-chart-pie text-sm"></i>
@@ -647,7 +640,7 @@
                   <i class="fa-solid fa-car-side text-indigo-500"></i> Gasto por Vehículo <span id="label-comb-veh-ano" class="text-slate-400 font-semibold"></span>
                 </h3>
               </div>
-              <div class="h-44 relative">
+              <div class="h-44 relative flex items-center justify-center">
                 <canvas id="grafico-comb-vehiculos"></canvas>
               </div>
               <div id="resumen-comb-vehiculos" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden"></div>
@@ -660,7 +653,7 @@
                   <i class="fa-solid fa-gas-pump text-emerald-500"></i> Gasto por Combustible <span id="label-comb-tipo-ano" class="text-slate-400 font-semibold"></span>
                 </h3>
               </div>
-              <div class="h-44 relative">
+              <div class="h-44 relative flex items-center justify-center">
                 <canvas id="grafico-comb-tipos"></canvas>
               </div>
               <div id="resumen-comb-tipos" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden"></div>
@@ -6188,54 +6181,6 @@
       tabla.innerHTML = html;
     }
 
-    function irAProximoMes(btn) {
-      document.getElementById("titulo-seccion").textContent = "Gastos del Próximo Mes";
-      document.querySelectorAll(".nav-btn").forEach(b => {
-        b.classList.remove("bg-slate-900", "text-white", "font-semibold");
-        b.classList.add("text-slate-600", "hover:bg-slate-100", "font-medium");
-      });
-      btn.classList.add("bg-slate-900", "text-white", "font-semibold");
-      btn.classList.remove("text-slate-600", "hover:bg-slate-100", "font-medium");
-
-      document.getElementById("vista-gastos-mensuales").classList.remove("oculto");
-      document.getElementById("vista-en-construccion").classList.add("oculto");
-
-      const ahora = new Date();
-      let mesIndexSig = ahora.getMonth() + 1;
-      let anoSig = ahora.getFullYear();
-
-      if (mesIndexSig > 11) {
-        mesIndexSig = 0;
-        anoSig++;
-      }
-
-      const mesNombreSig = MESES_LISTA[mesIndexSig];
-      const anoTextoSig = anoSig.toString();
-
-      const selAno = document.getElementById("filtro-ano");
-      const selMes = document.getElementById("filtro-mes");
-
-      if (![...selAno.options].some(o => o.value === anoTextoSig)) {
-        const opt = document.createElement("option");
-        opt.value = anoTextoSig;
-        opt.textContent = anoTextoSig;
-        selAno.appendChild(opt);
-      }
-
-      selAno.value = anoTextoSig;
-      selMes.value = mesNombreSig;
-
-      const toggleTodo = document.getElementById("toggle-ver-todo");
-      if (toggleTodo) toggleTodo.checked = false;
-
-      diaSeleccionado = null;
-      document.getElementById("texto-btn-calendario").textContent = "Día";
-      document.getElementById("panel-calendario").classList.add("hidden");
-
-      filtrarTabla();
-      if (window.innerWidth < 768) toggleSidebar();
-    }
-
     // Modal Detalle, Modificar y Eliminar
     function abrirDetalleGasto(id) {
       const idxId = headersGlobales.findIndex(h => h.trim().toUpperCase() === "ID");
@@ -8897,32 +8842,57 @@
       document.getElementById("label-comb-veh-ano").textContent = `(${anoCombustibleSel})`;
       document.getElementById("label-comb-tipo-ano").textContent = `(${anoCombustibleSel})`;
 
-      // Listado resumen por Vehículo
+      // Funciones auxiliares para asignar el color idéntico del quesito
+      const obtenerColorVeh = (nombre) => {
+        const n = (nombre || "").toUpperCase();
+        if (n.includes("MERCEDES")) return "#f59e0b"; // Dorado
+        if (n.includes("SEAT") || n.includes("LEON")) return "#64748b"; // Gris pizarra
+        if (n.includes("MOTO") || n.includes("KYMCO")) return "#0ea5e9"; // Azul cielo
+        return "#4f46e5";
+      };
+
+      const obtenerColorComb = (tipo) => {
+        const t = (tipo || "").toLowerCase();
+        if (t.includes("diésel") || t.includes("diesel")) return "#f59e0b"; // Dorado
+        if (t.includes("gasolina")) return "#10b981"; // Verde esmeralda
+        if (t.includes("eléctrico") || t.includes("electrico")) return "#0ea5e9"; // Azul
+        return "#64748b";
+      };
+
+      // 1. Listado inferior de Vehículos con bolita de color
       const vehOrdenados = Object.keys(sumaPorVehiculo).sort((a, b) => sumaPorVehiculo[b] - sumaPorVehiculo[a]);
       document.getElementById("resumen-comb-vehiculos").innerHTML = vehOrdenados.length
         ? vehOrdenados.map(v => {
             const pct = totalAno > 0 ? Math.round((sumaPorVehiculo[v] / totalAno) * 100) : 0;
-            return `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs hover:bg-slate-50">
-              <div class="min-w-0">
-                <span class="font-bold text-slate-800 block truncate">${v}</span>
-                <span class="text-[10px] text-slate-400">${countPorVehiculo[v]} repostajes · ${pct}%</span>
+            const col = obtenerColorVeh(v);
+            return `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs hover:bg-slate-50 transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs" style="background-color: ${col};"></span>
+                <div class="min-w-0">
+                  <span class="font-bold text-slate-800 block truncate">${v}</span>
+                  <span class="text-[10px] text-slate-400">${countPorVehiculo[v]} repostajes · ${pct}%</span>
+                </div>
               </div>
-              <span class="font-bold text-slate-900 whitespace-nowrap">${fmt(sumaPorVehiculo[v])}</span>
+              <span class="font-bold text-slate-900 whitespace-nowrap pl-2">${fmt(sumaPorVehiculo[v])}</span>
             </div>`;
           }).join("")
         : `<div class="p-4 text-center text-xs text-slate-400">Sin datos en ${anoCombustibleSel}</div>`;
 
-      // Listado resumen por Combustible
+      // 2. Listado inferior de Combustibles con bolita de color
       const tiposOrdenados = Object.keys(sumaPorTipo).sort((a, b) => sumaPorTipo[b] - sumaPorTipo[a]);
       document.getElementById("resumen-comb-tipos").innerHTML = tiposOrdenados.length
         ? tiposOrdenados.map(t => {
             const pct = totalAno > 0 ? Math.round((sumaPorTipo[t] / totalAno) * 100) : 0;
-            return `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs hover:bg-slate-50">
-              <div class="min-w-0">
-                <span class="font-bold text-slate-800 block truncate">${t}</span>
-                <span class="text-[10px] text-slate-400">${countPorTipo[t]} repostajes · ${pct}%</span>
+            const col = obtenerColorComb(t);
+            return `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs hover:bg-slate-50 transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs" style="background-color: ${col};"></span>
+                <div class="min-w-0">
+                  <span class="font-bold text-slate-800 block truncate">${t}</span>
+                  <span class="text-[10px] text-slate-400">${countPorTipo[t]} repostajes · ${pct}%</span>
+                </div>
               </div>
-              <span class="font-bold text-slate-900 whitespace-nowrap">${fmt(sumaPorTipo[t])}</span>
+              <span class="font-bold text-slate-900 whitespace-nowrap pl-2">${fmt(sumaPorTipo[t])}</span>
             </div>`;
           }).join("")
         : `<div class="p-4 text-center text-xs text-slate-400">Sin datos en ${anoCombustibleSel}</div>`;
@@ -8997,11 +8967,28 @@
               badgeCombHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeClases} shrink-0">${tipoCombVeh}</span>`;
             }
 
-            // Ordenar por fecha descendente (los más recientes primero)
+            // Ordenar por fecha en orden ascendente (del día más antiguo al más reciente)
+            const normalizarFechaIso = (val) => {
+              const str = (val || "").toString().trim();
+              if (str.includes("/")) {
+                const p = str.split("/");
+                if (p.length === 3) {
+                  return `${p[2].padStart(4, "0")}-${p[1].padStart(2, "0")}-${p[0].padStart(2, "0")}`;
+                }
+              } else if (str.includes("-")) {
+                const p = str.split("-");
+                if (p.length === 3) {
+                  if (p[0].length === 4) return `${p[0]}-${p[1].padStart(2, "0")}-${p[2].padStart(2, "0")}`;
+                  return `${p[2].padStart(4, "0")}-${p[1].padStart(2, "0")}-${p[0].padStart(2, "0")}`;
+                }
+              }
+              return str;
+            };
+
             repostajesVeh.sort((a, b) => {
-              const fA = idxFecha !== -1 ? (a[idxFecha] || "").toString() : "";
-              const fB = idxFecha !== -1 ? (b[idxFecha] || "").toString() : "";
-              return fB.localeCompare(fA);
+              const fA = normalizarFechaIso(idxFecha !== -1 ? a[idxFecha] : "");
+              const fB = normalizarFechaIso(idxFecha !== -1 ? b[idxFecha] : "");
+              return fA.localeCompare(fB);
             });
 
             // Filas limpias sin columna ID, Año ni etiqueta redundante de combustible
@@ -9169,7 +9156,43 @@
         }
       }
 
-      // 3. Vehículos (Doughnut)
+      // Plugin nítido vectorial de alta densidad para los porcentajes interiores
+      const pluginPorcentajesDoughnut = {
+        id: "porcentajesDoughnut",
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const dataset = chart.data.datasets[0];
+          if (!dataset) return;
+          const total = dataset.data.reduce((acc, val) => acc + (val || 0), 0);
+          if (total <= 0) return;
+
+          const meta = chart.getDatasetMeta(0);
+          meta.data.forEach((arc, index) => {
+            const val = dataset.data[index] || 0;
+            if (val <= 0) return;
+            const pct = Math.round((val / total) * 100);
+            if (pct < 5) return;
+
+            const { startAngle, endAngle, innerRadius, outerRadius, x, y } = arc;
+            const midAngle = (startAngle + endAngle) / 2;
+            const midRadius = (innerRadius + outerRadius) / 2;
+            const posX = Math.round(x + Math.cos(midAngle) * midRadius);
+            const posY = Math.round(y + Math.sin(midAngle) * midRadius);
+
+            ctx.save();
+            ctx.font = "700 12px 'Inter', system-ui, -apple-system, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "rgba(15, 23, 42, 0.4)";
+            ctx.shadowBlur = 2;
+            ctx.fillText(`${pct}%`, posX, posY);
+            ctx.restore();
+          });
+        }
+      };
+
+      // 3. Vehículos (Doughnut ultra nítido sin leyenda borrosa de canvas)
       const datosVeh = vehs.map(v => sumaVeh[v]);
       const coloresVeh = vehs.map(v => colorVehiculo(v));
 
@@ -9187,16 +9210,23 @@
               labels: vehs,
               datasets: [{ data: datosVeh, backgroundColor: coloresVeh, borderWidth: 0 }]
             },
+            plugins: [pluginPorcentajesDoughnut],
             options: {
+              devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
               animation: false,
-              responsive: true, maintainAspectRatio: false, cutout: "65%",
-              plugins: { legend: { position: "right", labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: { callbacks: { label: c => ` ${c.label}: ${(c.parsed || 0).toFixed(2)} €` } } }
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: "64%",
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: c => ` ${c.label}: ${(c.parsed || 0).toFixed(2)} €` } }
+              }
             }
           });
         }
       }
 
-      // 4. Tipos de Combustible (Doughnut)
+      // 4. Tipos de Combustible (Doughnut ultra nítido sin leyenda borrosa de canvas)
       const datosTipo = tipos.map(t => sumaTipo[t]);
       const coloresTipo = tipos.map(t => colorCombustible(t));
 
@@ -9214,10 +9244,17 @@
               labels: tipos,
               datasets: [{ data: datosTipo, backgroundColor: coloresTipo, borderWidth: 0 }]
             },
+            plugins: [pluginPorcentajesDoughnut],
             options: {
+              devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
               animation: false,
-              responsive: true, maintainAspectRatio: false, cutout: "65%",
-              plugins: { legend: { position: "right", labels: { boxWidth: 10, font: { size: 10 } } }, tooltip: { callbacks: { label: c => ` ${c.label}: ${(c.parsed || 0).toFixed(2)} €` } } }
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: "64%",
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: c => ` ${c.label}: ${(c.parsed || 0).toFixed(2)} €` } }
+              }
             }
           });
         }
