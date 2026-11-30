@@ -11520,7 +11520,21 @@ const MAPA_COLORES_TIPO_INGRESO = {
         return parseFloat(raw) || 0;
       };
 
-      const html = filas.map(f => {
+      const hoySinHora = new Date();
+      hoySinHora.setHours(0, 0, 0, 0);
+
+      const esVencido = (f) => {
+        const fin = idxFin !== -1 ? (f[idxFin] || "").toString().trim() : "";
+        const finObj = parsearFechaSeguro(fin);
+        if (!finObj || isNaN(finObj.getTime())) return false;
+        finObj.setHours(0, 0, 0, 0);
+        return finObj.getTime() < hoySinHora.getTime();
+      };
+
+      const vigentes = filas.filter(f => !esVencido(f));
+      const vencidos = filas.filter(f => esVencido(f));
+
+      const renderTarjetaSeguro = (f) => {
         const id = idxId !== -1 ? f[idxId] : "";
         const ent = idxEnt !== -1 ? (f[idxEnt] || "").toString().trim() : "Sin especificar";
         const comp = idxComp !== -1 ? (f[idxComp] || "").toString().trim() : "";
@@ -11547,13 +11561,10 @@ const MAPA_COLORES_TIPO_INGRESO = {
           badges += `<button type="button" onclick="event.stopPropagation(); abrirArchivoSeguro('${polPdf.replace(/'/g, "\\'")}', 'Póliza PDF')" title="Ver Póliza PDF" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 hover:bg-indigo-100 transition shadow-2xs"><i class="fa-solid fa-file-contract text-xs"></i></button>`;
         }
 
-        // Cálculo de cuenta atrás e insignias según Fecha Fin
         let cuentaAtrasHtml = "";
         let badgeEstadoHtml = "";
         const finObj = parsearFechaSeguro(fin);
         if (finObj && !isNaN(finObj.getTime())) {
-          const hoySinHora = new Date();
-          hoySinHora.setHours(0, 0, 0, 0);
           finObj.setHours(0, 0, 0, 0);
           const diffDias = Math.round((finObj.getTime() - hoySinHora.getTime()) / (1000 * 60 * 60 * 24));
 
@@ -11572,7 +11583,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         }
 
         return `
-          <div onclick="abrirModalSeguro('${id}')" class="bg-white rounded-2xl p-4 border border-slate-300 shadow-2xs hover:shadow-md transition cursor-pointer flex items-start justify-between gap-3">
+          <div onclick="abrirModalSeguro('${id}')" class="bg-white rounded-2xl p-4 border border-slate-400 shadow-2xs hover:shadow-md transition cursor-pointer flex items-start justify-between gap-3">
             <div class="flex items-start gap-3 min-w-0 flex-1">
               <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200/80 shadow-2xs overflow-hidden">
                 ${obtenerIconoHtmlCompaniaSeguro(comp || ent)}
@@ -11585,7 +11596,6 @@ const MAPA_COLORES_TIPO_INGRESO = {
                   ${badgeEstadoHtml}
                 </div>
 
-                <!-- Fechas Inicio (Verde) y Fin (Rojo) destacadas + Cuenta atrás -->
                 ${(ini || fin) ? `
                   <div class="flex items-center gap-2 flex-wrap">
                     ${ini ? `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold px-2 py-0.5 rounded-lg"><i class="fa-regular fa-calendar-check text-[10px]"></i>${ini}</span>` : ""}
@@ -11609,9 +11619,38 @@ const MAPA_COLORES_TIPO_INGRESO = {
             </div>
           </div>
         `;
-      }).join("");
+      };
 
-      cont.innerHTML = html;
+      const renderVentanaGrupo = (lista, esGrupoVigente) => {
+        if (lista.length === 0) return "";
+        const totalGrupo = lista.reduce((acc, f) => acc + parseC(f), 0);
+        const totalFmt = fmt(totalGrupo);
+        const badgeColor = esGrupoVigente ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200";
+        const titulo = esGrupoVigente ? "VIGENTES" : "VENCIDOS";
+        const icono = esGrupoVigente ? "fa-check text-emerald-600" : "fa-xmark text-rose-600";
+        const borde = esGrupoVigente ? "border-emerald-500" : "border-rose-500";
+        const fondo = esGrupoVigente ? "bg-emerald-50/80" : "bg-rose-50/80";
+
+        return `
+          <div class="${fondo} border-4 ${borde} rounded-2xl p-2.5 sm:p-5 shadow-sm space-y-3.5 sm:space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200/70">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg ${badgeColor} border flex items-center justify-center text-xs">
+                  <i class="fa-solid ${icono}"></i>
+                </span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-800">${titulo}</span>
+                <span class="bg-white/80 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-200/80">${lista.length}</span>
+              </div>
+              <span class="text-xs font-bold text-slate-900 bg-white border border-slate-200/80 px-2.5 py-0.5 rounded-lg shadow-2xs">${totalFmt}</span>
+            </div>
+            <div class="space-y-3">
+              ${lista.map(renderTarjetaSeguro).join("")}
+            </div>
+          </div>
+        `;
+      };
+
+      cont.innerHTML = renderVentanaGrupo(vigentes, true) + renderVentanaGrupo(vencidos, false);
     }
 
     async function abrirArchivoSeguro(rutaOUrl, titulo) {
