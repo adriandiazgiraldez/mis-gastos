@@ -2044,17 +2044,21 @@
 
         <!-- Botones Selectores Vehículo / Vivienda -->
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Vehículo / Vivienda *</label>
-          <input type="hidden" id="mant-entidad" required>
-          <div id="mant-grid-entidades" class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="seleccionarEntidadMant('MERCEDES | 0429 KSZ')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">MERCEDES | 0429 KSZ</button>
-            <button type="button" onclick="seleccionarEntidadMant('SEAT LEON | 8187 LMB')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">SEAT LEON | 8187 LMB</button>
-            <button type="button" onclick="seleccionarEntidadMant('MOTO KYMCO | 9367 KDC')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">MOTO KYMCO | 9367 KDC</button>
-            <button type="button" onclick="seleccionarEntidadMant('MONDRAKER')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">MONDRAKER</button>
-            <button type="button" onclick="seleccionarEntidadMant('ORBEA')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">ORBEA</button>
-            <button type="button" onclick="seleccionarEntidadMant('PISO | PILAS')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">PISO | PILAS</button>
-            <button type="button" onclick="seleccionarEntidadMant('PISO | PLAYA')" class="btn-entidad-mant col-span-2 p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">PISO | PLAYA</button>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-semibold text-slate-500">Vehículo / Vivienda *</label>
+            <button type="button" onclick="toggleGestionarEntidadesMant()" id="btn-gestionar-entidades-mant" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+              <i class="fa-solid fa-gear text-[10px]"></i> Gestionar
+            </button>
           </div>
+
+          <!-- Panel rápido para añadir nuevo vehículo/vivienda -->
+          <div id="panel-nueva-entidad-mant" class="hidden mb-2.5 p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2">
+            <input type="text" id="input-nueva-entidad-mant" placeholder="Ej. AUDI A3 | 1234 ABC" class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs uppercase font-semibold focus:outline-none focus:border-indigo-500">
+            <button type="button" onclick="agregarEntidadMant()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shrink-0">Añadir</button>
+          </div>
+
+          <input type="hidden" id="mant-entidad" required>
+          <div id="mant-grid-entidades" class="grid grid-cols-2 gap-2"></div>
         </div>
 
         <!-- Descripción -->
@@ -10351,16 +10355,122 @@ const MAPA_COLORES_TIPO_INGRESO = {
       el.value = Math.max(0, act + delta);
     }
 
+    const ENTIDADES_MANT_DEFECTO = [
+      "MERCEDES | 0429 KSZ",
+      "SEAT LEON | 8187 LMB",
+      "MOTO KYMCO | 9367 KDC",
+      "MONDRAKER",
+      "ORBEA",
+      "PISO | PILAS",
+      "PISO | PLAYA"
+    ];
+    let modoGestionEntidadesMant = false;
+
+    function obtenerEntidadesMant() {
+      let listaBase = [...ENTIDADES_MANT_DEFECTO];
+      const guardadas = localStorage.getItem("mis_gastos_entidades_mant");
+      if (guardadas) {
+        try { listaBase = JSON.parse(guardadas); } catch (e) {}
+      }
+
+      // Sincronizar automáticamente con los vehículos que ya existan en la hoja MANTENIMIENTOS
+      const ocultas = JSON.parse(localStorage.getItem("mis_gastos_entidades_mant_ocultas") || "[]");
+      const idxEnt = headersSeccionActual.findIndex(h => h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("vivienda"));
+      if (idxEnt !== -1 && filasSeccionActual.length > 0) {
+        filasSeccionActual.forEach(f => {
+          const ent = (f[idxEnt] || "").toString().trim().toUpperCase();
+          if (ent && !listaBase.includes(ent) && !ocultas.includes(ent)) {
+            listaBase.push(ent);
+          }
+        });
+      }
+
+      return listaBase;
+    }
+
+    function renderizarEntidadesMant() {
+      const cont = document.getElementById("mant-grid-entidades");
+      if (!cont) return;
+      const lista = obtenerEntidadesMant();
+      const selActual = document.getElementById("mant-entidad")?.value || "";
+
+      cont.innerHTML = lista.map((nombre, idx) => {
+        const activo = selActual === nombre;
+        const esUltimoImpar = (idx === lista.length - 1) && (lista.length % 2 !== 0);
+        const colSpan = esUltimoImpar ? "col-span-2" : "";
+        const clases = activo
+          ? "border-indigo-500 text-indigo-950 bg-indigo-100 ring-2 ring-indigo-500 ring-offset-1"
+          : "border-slate-200 text-slate-700 bg-slate-50 hover:bg-slate-100";
+        const seguro = nombre.replace(/'/g, "\\'");
+
+        return `
+          <div class="relative ${colSpan}">
+            <button type="button" onclick="seleccionarEntidadMant('${seguro}')" class="btn-entidad-mant w-full p-2.5 rounded-xl border font-bold text-center transition active:scale-95 ${clases}">
+              ${nombre}
+            </button>
+            ${modoGestionEntidadesMant ? `
+              <button type="button" onclick="eliminarEntidadMant(${idx})" title="Quitar del formulario" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[10px] flex items-center justify-center shadow-sm transition active:scale-90">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleGestionarEntidadesMant() {
+      modoGestionEntidadesMant = !modoGestionEntidadesMant;
+      const panel = document.getElementById("panel-nueva-entidad-mant");
+      const btn = document.getElementById("btn-gestionar-entidades-mant");
+      if (panel) panel.classList.toggle("hidden", !modoGestionEntidadesMant);
+      if (btn) {
+        btn.innerHTML = modoGestionEntidadesMant
+          ? `<i class="fa-solid fa-check text-[10px]"></i> Listo`
+          : `<i class="fa-solid fa-gear text-[10px]"></i> Gestionar`;
+      }
+      renderizarEntidadesMant();
+    }
+
+    function agregarEntidadMant() {
+      const input = document.getElementById("input-nueva-entidad-mant");
+      const nuevo = (input?.value || "").trim().toUpperCase();
+      if (!nuevo) return;
+      const lista = obtenerEntidadesMant();
+      if (!lista.includes(nuevo)) {
+        lista.push(nuevo);
+        localStorage.setItem("mis_gastos_entidades_mant", JSON.stringify(lista));
+      }
+      const ocultas = JSON.parse(localStorage.getItem("mis_gastos_entidades_mant_ocultas") || "[]");
+      const idxOculta = ocultas.indexOf(nuevo);
+      if (idxOculta !== -1) {
+        ocultas.splice(idxOculta, 1);
+        localStorage.setItem("mis_gastos_entidades_mant_ocultas", JSON.stringify(ocultas));
+      }
+      input.value = "";
+      renderizarEntidadesMant();
+    }
+
+    function eliminarEntidadMant(idx) {
+      const lista = obtenerEntidadesMant();
+      const eliminado = lista[idx];
+      if (!confirm(`¿Quitar "${eliminado}" del formulario? (Su historial antiguo se mantendrá intacto)`)) return;
+      lista.splice(idx, 1);
+      localStorage.setItem("mis_gastos_entidades_mant", JSON.stringify(lista));
+      const ocultas = JSON.parse(localStorage.getItem("mis_gastos_entidades_mant_ocultas") || "[]");
+      if (!ocultas.includes(eliminado)) {
+        ocultas.push(eliminado);
+        localStorage.setItem("mis_gastos_entidades_mant_ocultas", JSON.stringify(ocultas));
+      }
+      if (document.getElementById("mant-entidad").value === eliminado) {
+        document.getElementById("mant-entidad").value = "";
+      }
+      renderizarEntidadesMant();
+    }
+
     function seleccionarEntidadMant(nombre) {
-      reproducirBeep();
+      if (nombre) reproducirBeep();
       document.getElementById("mant-entidad").value = nombre;
-      document.querySelectorAll(".btn-entidad-mant").forEach(btn => {
-        if (btn.textContent.trim() === nombre) {
-          btn.className = "btn-entidad-mant p-2.5 rounded-xl border border-indigo-500 font-bold text-center transition active:scale-95 text-indigo-950 bg-indigo-100 ring-2 ring-indigo-500 ring-offset-1";
-        } else {
-          btn.className = "btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100";
-        }
-      });
+      renderizarEntidadesMant();
     }
 
     function actualizarAnoMantenimiento() {
