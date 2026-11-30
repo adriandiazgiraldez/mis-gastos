@@ -7301,22 +7301,12 @@
         inputUrl.value = favGuardado.startsWith("url:") ? favGuardado.slice(4) : "";
       }
 
-      // Auto-completar URL Web si ya fue registrada anteriormente para este concepto
-      const websGuardadas = JSON.parse(localStorage.getItem("mis_gastos_webs") || "{}");
-      let webGuardada = websGuardadas[valor.toUpperCase()] || "";
-      if (!webGuardada) {
-        const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
-        const idxWeb = headersGlobales.findIndex(h => {
-          const k = h.toLowerCase().trim();
-          return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web");
-        });
-        if (idxCon !== -1 && idxWeb !== -1) {
-          const filaConWeb = filasGlobales.find(f => (f[idxCon] || "").toString().trim().toUpperCase() === valor.toUpperCase() && (f[idxWeb] || "").toString().trim().startsWith("http"));
-          if (filaConWeb) webGuardada = (filaConWeb[idxWeb] || "").toString().trim();
-        }
-      }
+      // Auto-completar URL Web directamente desde la hoja de cálculo
       const inputWeb = document.getElementById("form-url-web");
-      if (inputWeb) inputWeb.value = webGuardada;
+      if (inputWeb) {
+        const urlHoja = obtenerUrlWebDesdeSheet(valor, document.getElementById("form-empresa").value);
+        if (urlHoja) inputWeb.value = urlHoja;
+      }
     }
 
     function mostrarDropdownEmpresas() {
@@ -7359,6 +7349,13 @@
       const esNuevo = !document.getElementById("form-id").value;
       if (esECI && esNuevo && !document.getElementById("form-eci-modo-activo").value) {
         configurarFechaEciEstandar();
+      }
+
+      // Autocompletar desde el Sheet al escribir la empresa manualmente
+      const inputWeb = document.getElementById("form-url-web");
+      if (emp && inputWeb && !inputWeb.value.trim()) {
+        const urlHoja = obtenerUrlWebDesdeSheet(document.getElementById("form-concepto").value, emp);
+        if (urlHoja) inputWeb.value = urlHoja;
       }
     }
 
@@ -7569,10 +7566,44 @@
       document.getElementById("modal-popup-eci").classList.add("hidden");
     }
 
+    function obtenerUrlWebDesdeSheet(nombreConcepto, nombreEmpresa) {
+      const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
+      const idxEmp = headersGlobales.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxWeb = headersGlobales.findIndex(h => {
+        const k = h.toLowerCase().trim();
+        return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web");
+      });
+      if (idxWeb === -1) return "";
+
+      const cBuscado = (nombreConcepto || "").trim().toUpperCase();
+      const eBuscada = (nombreEmpresa || "").trim().toUpperCase();
+
+      // 1. Buscar en la hoja por Empresa primero
+      if (eBuscada && idxEmp !== -1) {
+        const filaEmp = filasGlobales.find(f => (f[idxEmp] || "").toString().trim().toUpperCase() === eBuscada && (f[idxWeb] || "").toString().trim().startsWith("http"));
+        if (filaEmp) return (filaEmp[idxWeb] || "").toString().trim();
+      }
+
+      // 2. Si no tiene o no encuentra, buscar en la hoja por Concepto
+      if (cBuscado && idxCon !== -1) {
+        const filaCon = filasGlobales.find(f => (f[idxCon] || "").toString().trim().toUpperCase() === cBuscado && (f[idxWeb] || "").toString().trim().startsWith("http"));
+        if (filaCon) return (filaCon[idxWeb] || "").toString().trim();
+      }
+
+      return "";
+    }
+
     function seleccionarEmpresaDropdown(valor) {
       document.getElementById("form-empresa").value = valor;
       document.getElementById("dropdown-empresas").classList.add("hidden");
       aplicarReglaElCorteInglesSiProcede();
+
+      // Autocompletar URL consultando directamente la hoja de cálculo
+      const inputWeb = document.getElementById("form-url-web");
+      if (inputWeb && !inputWeb.value.trim()) {
+        const urlHoja = obtenerUrlWebDesdeSheet(document.getElementById("form-concepto").value, valor);
+        if (urlHoja) inputWeb.value = urlHoja;
+      }
     }
 
     function mostrarDropdownCategorias() {
@@ -7814,13 +7845,7 @@
       }
       localStorage.setItem("mis_gastos_iconos", JSON.stringify(iconosGuardados));
 
-      // Guardar URL de la página web del concepto en memoria persistente
       const urlWebRaw = (document.getElementById("form-url-web")?.value || "").trim();
-      const websGuardadas = JSON.parse(localStorage.getItem("mis_gastos_webs") || "{}");
-      if (urlWebRaw) {
-        websGuardadas[conceptoGuardar.toUpperCase()] = urlWebRaw;
-      }
-      localStorage.setItem("mis_gastos_webs", JSON.stringify(websGuardadas));
 
       const filePdf = document.getElementById("form-file-pdf").files[0];
       const fileImg = document.getElementById("form-file-img").files[0];
