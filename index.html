@@ -214,7 +214,7 @@
             <i class="fa-solid fa-gas-pump text-sm"></i>
           </button>
 
-          <button onclick="abrirModalGasto()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition active:scale-95 shadow-xs">
+          <button onclick="abrirModalSegunSeccion()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition active:scale-95 shadow-xs">
             <i class="fa-solid fa-plus text-[11px]"></i>
             <span>Añadir</span>
           </button>
@@ -669,7 +669,59 @@
           </div>
         </section>
 
-        <!-- VISTA DINÁMICA PARA OTRAS PESTAÑAS (MANTENIMIENTOS, SEGUROS, ETC.) -->
+        <!-- VISTA DASHBOARD: MANTENIMIENTOS -->
+        <section id="vista-mantenimientos" class="oculto space-y-6">
+          <!-- Tarjetas KPI Resumen -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Histórico</span>
+              <p id="stat-mant-total" class="text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
+              <span id="sub-mant-total" class="text-[10px] text-slate-400 block mt-0.5">0 registros</span>
+            </div>
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Total Año</span>
+                <select id="filtro-ano-mant" onchange="cambiarAnoMantenimiento(this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-0.5 text-xs font-bold text-indigo-700 focus:outline-none"></select>
+              </div>
+              <p id="stat-mant-ano" class="text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
+              <span id="sub-mant-ano" class="text-[10px] text-slate-400 block mt-0.5">Año seleccionado</span>
+            </div>
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Vehículo / Inmueble Top</span>
+              <p id="stat-mant-top" class="text-xl font-bold text-slate-900 mt-1 truncate">—</p>
+              <span id="sub-mant-top" class="text-[10px] text-emerald-600 font-semibold block mt-0.5">0,00 €</span>
+            </div>
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Media por Mantenimiento</span>
+              <p id="stat-mant-media" class="text-2xl font-bold text-amber-600 mt-1">0,00 €</p>
+              <span class="text-[10px] text-slate-400 block mt-0.5">Coste promedio por intervención</span>
+            </div>
+          </div>
+
+          <!-- Buscador y Filtros -->
+          <div class="bg-white sm:border sm:border-slate-200/80 sm:rounded-2xl sm:shadow-2xs overflow-hidden">
+            <div class="p-3.5 sm:p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div class="relative flex-1 min-w-[200px] max-w-xl">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-xs text-slate-400"></i>
+                <input type="text" id="buscador-mantenimientos" oninput="filtrarDashboardMantenimientos()" placeholder="Buscar por descripción, empresa, notas..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-800 focus:outline-none focus:border-slate-400 focus:bg-white transition">
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <select id="filtro-entidad-mant" onchange="filtrarDashboardMantenimientos()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+                  <option value="">Todos los bienes</option>
+                </select>
+                <button type="button" onclick="limpiarFiltrosMantenimientos()" title="Limpiar filtros" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95">
+                  <i class="fa-solid fa-arrow-rotate-left"></i>
+                  <span>Limpiar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Contenedor BBVA agrupado por Vehículo/Vivienda y fechas -->
+            <div id="contenedor-mantenimientos-bbva" class="px-1.5 py-2.5 sm:p-5 space-y-4 bg-slate-200/80"></div>
+          </div>
+        </section>
+
+        <!-- VISTA DINÁMICA PARA OTRAS PESTAÑAS (SEGUROS, DOCUMENTOS, ETC.) -->
         <section id="vista-en-construccion" class="oculto space-y-4">
           <div class="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
@@ -1965,6 +2017,126 @@
       </form>
     </div>
   </div>
+<!-- ==================== MODAL AÑADIR / EDITAR MANTENIMIENTO ==================== -->
+  <div id="modal-mantenimiento" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-slate-200 w-full max-w-xl max-h-[92dvh] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shadow-2xs border border-indigo-100">
+            <i class="fa-solid fa-wrench"></i>
+          </div>
+          <h3 id="modal-mant-titulo" class="text-sm font-bold text-slate-900">Añadir Mantenimiento</h3>
+        </div>
+        <button type="button" onclick="cerrarModalMantenimiento()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="guardarMantenimiento(event)" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
+        <input type="hidden" id="mant-id" value="">
+        <input type="hidden" id="mant-ano" value="">
+
+        <!-- Fecha -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha *</label>
+          <input type="date" id="mant-fecha" onchange="actualizarAnoMantenimiento()" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+        </div>
+
+        <!-- Botones Selectores Vehículo / Vivienda -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Vehículo / Vivienda *</label>
+          <input type="hidden" id="mant-entidad" required>
+          <div id="mant-grid-entidades" class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="seleccionarEntidadMant('MERCEDES | 0429 KSZ')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">MERCEDES | 0429 KSZ</button>
+            <button type="button" onclick="seleccionarEntidadMant('SEAT LEON | 8187 LMB')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">SEAT LEON | 8187 LMB</button>
+            <button type="button" onclick="seleccionarEntidadMant('MOTO KYMCO | 9367 KDC')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">MOTO KYMCO | 9367 KDC</button>
+            <button type="button" onclick="seleccionarEntidadMant('MONDRAKER')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">MONDRAKER</button>
+            <button type="button" onclick="seleccionarEntidadMant('ORBEA')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">ORBEA</button>
+            <button type="button" onclick="seleccionarEntidadMant('PISO | PILAS')" class="btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">PISO | PILAS</button>
+            <button type="button" onclick="seleccionarEntidadMant('PISO | PLAYA')" class="btn-entidad-mant col-span-2 p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100">PISO | PLAYA</button>
+          </div>
+        </div>
+
+        <!-- Descripción -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Descripción *</label>
+          <textarea id="mant-descripcion" rows="2" required placeholder="Detalle de la reparación, revisión o compra..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white resize-y"></textarea>
+        </div>
+
+        <!-- Precio y Km con controles +/- -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Precio (€) *</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="ajustarInputMant('mant-precio', -5)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 transition active:scale-90 shadow-2xs"><i class="fa-solid fa-minus text-[10px]"></i></button>
+              <input type="number" step="0.01" inputmode="decimal" id="mant-precio" value="0.00" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-center text-slate-900 focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="ajustarInputMant('mant-precio', 5)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 transition active:scale-90 shadow-2xs"><i class="fa-solid fa-plus text-[10px]"></i></button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Km (si aplica)</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="ajustarInputMant('mant-km', -1000)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 transition active:scale-90 shadow-2xs"><i class="fa-solid fa-minus text-[10px]"></i></button>
+              <input type="number" step="1" inputmode="numeric" id="mant-km" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-center text-slate-900 focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="ajustarInputMant('mant-km', 1000)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 transition active:scale-90 shadow-2xs"><i class="fa-solid fa-plus text-[10px]"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empresa -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Empresa / Taller</label>
+          <input type="text" id="mant-empresa" placeholder="Ej. AMAZON, AUTORECAMBIOS La Pila, ARREGLO POR MI CUENTA..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+        </div>
+
+        <!-- Enlace del producto (URL) -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Enlace del producto (URL)</label>
+          <div class="relative">
+            <i class="fa-solid fa-link absolute left-3 top-2.5 text-xs text-slate-400"></i>
+            <input type="url" id="mant-enlace" placeholder="https://amzn.eu/..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
+        </div>
+
+        <!-- Notas -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Notas</label>
+          <textarea id="mant-notas" rows="2" placeholder="Observaciones adicionales..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white resize-y"></textarea>
+        </div>
+
+        <!-- Adjuntos PDF y Foto -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">PDF</label>
+            <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
+              <i class="fa-regular fa-file-pdf text-rose-500 text-sm group-hover:scale-110 transition-transform"></i>
+              <span id="texto-mant-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar PDF</span>
+              <input type="file" id="mant-file-pdf" accept="application/pdf" onchange="mostrarNombreArchivo('mant-file-pdf', 'texto-mant-pdf', 'PDF adjuntado')" class="hidden">
+            </label>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Foto</label>
+            <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
+              <i class="fa-solid fa-camera text-sky-500 text-sm group-hover:scale-110 transition-transform"></i>
+              <span id="texto-mant-foto" class="text-[11px] text-slate-600 truncate font-medium">Foto</span>
+              <input type="file" id="mant-file-foto" accept="image/*" onchange="mostrarNombreArchivo('mant-file-foto', 'texto-mant-foto', 'Foto adjuntada')" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2.5">
+          <button type="button" id="btn-eliminar-mant" onclick="eliminarMantenimientoModal()" class="hidden px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold transition text-xs">
+            <i class="fa-regular fa-trash-can mr-1"></i> Eliminar
+          </button>
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button type="button" onclick="cerrarModalMantenimiento()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold transition text-xs">Cancelar</button>
+            <button type="submit" id="btn-guardar-mant" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition text-xs shadow-xs">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ==================== MODAL GESTIONAR VEHÍCULOS ==================== -->
   <div id="modal-vehiculos" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-3 sm:p-4">
@@ -2678,6 +2850,9 @@
           filasSeccionActual = json.rows || [];
           if (seccionActualId === "combustible") {
             renderizarDashboardCombustible();
+          } else if (seccionActualId === "mantenimientos") {
+            poblarFiltrosMantenimientos();
+            filtrarDashboardMantenimientos();
           } else if (seccionActualId === "ingresos") {
             poblarSelectoresIngresos();
             filtrarTablaIngresos();
@@ -6091,6 +6266,8 @@
       if (vistaCombEl) vistaCombEl.classList.add("oculto");
       const vistaIngresosEl = document.getElementById("vista-ingresos");
       if (vistaIngresosEl) vistaIngresosEl.classList.add("oculto");
+      const vistaMantEl = document.getElementById("vista-mantenimientos");
+      if (vistaMantEl) vistaMantEl.classList.add("oculto");
 
       if (id === "gastos-mensuales") {
         document.getElementById("vista-gastos-mensuales").classList.remove("oculto");
@@ -6118,6 +6295,11 @@
         document.getElementById("vista-gastos-mensuales").classList.add("oculto");
         document.getElementById("vista-en-construccion").classList.add("oculto");
         if (vistaIngresosEl) vistaIngresosEl.classList.remove("oculto");
+        cargarDatos(tokenActual, false, nombreHojaSheet);
+      } else if (id === "mantenimientos") {
+        document.getElementById("vista-gastos-mensuales").classList.add("oculto");
+        document.getElementById("vista-en-construccion").classList.add("oculto");
+        if (vistaMantEl) vistaMantEl.classList.remove("oculto");
         cargarDatos(tokenActual, false, nombreHojaSheet);
       } else if (id === "combustible") {
         document.getElementById("vista-gastos-mensuales").classList.add("oculto");
@@ -7705,6 +7887,18 @@
       if (cFecha) cFecha.classList.toggle("hidden", tipo !== "fecha");
     }
 
+    function abrirModalSegunSeccion() {
+      if (seccionActualId === "combustible") {
+        abrirModalCombustible();
+      } else if (seccionActualId === "ingresos") {
+        abrirModalIngreso();
+      } else if (seccionActualId === "mantenimientos") {
+        abrirModalMantenimiento();
+      } else {
+        abrirModalGasto();
+      }
+    }
+
     function abrirModalGasto() {
       if (seccionActualId === "combustible") {
         abrirModalCombustible();
@@ -7712,6 +7906,10 @@
       }
       if (seccionActualId === "ingresos") {
         abrirModalIngreso();
+        return;
+      }
+      if (seccionActualId === "mantenimientos") {
+        abrirModalMantenimiento();
         return;
       }
       document.getElementById("modal-gasto-titulo").textContent = "Añadir Gasto";
@@ -10074,6 +10272,420 @@ const MAPA_COLORES_TIPO_INGRESO = {
         if (json.status !== "ok") throw new Error(json.message || "Error al eliminar");
         cerrarModalIngreso();
         await cargarDatos(tokenActual, true, "MIS INGRESOS");
+      } catch (err) {
+        alert("No se pudo eliminar: " + err.message);
+      }
+    }
+
+    /* ==================== SECCIÓN MANTENIMIENTOS ==================== */
+    let anoMantSel = "";
+
+    function poblarFiltrosMantenimientos() {
+      const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+      const idxEnt = headersSeccionActual.findIndex(h => h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("vivienda"));
+      const selAno = document.getElementById("filtro-ano-mant");
+      const selEnt = document.getElementById("filtro-entidad-mant");
+
+      if (selAno && idxAno !== -1) {
+        const anos = [...new Set(filasSeccionActual.map(f => (f[idxAno] || "").toString().trim()).filter(Boolean))].sort().reverse();
+        selAno.innerHTML = `<option value="">Todos los años</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join("");
+        if (anoMantSel && anos.includes(anoMantSel)) {
+          selAno.value = anoMantSel;
+        } else if (anos.length > 0 && !anoMantSel) {
+          selAno.value = anos[0];
+          anoMantSel = anos[0];
+        }
+      }
+
+      if (selEnt && idxEnt !== -1) {
+        const entidades = [...new Set(filasSeccionActual.map(f => (f[idxEnt] || "").toString().trim()).filter(Boolean))].sort();
+        const prev = selEnt.value;
+        selEnt.innerHTML = `<option value="">Todos los bienes</option>` + entidades.map(e => `<option value="${e}">${e}</option>`).join("");
+        if (prev) selEnt.value = prev;
+      }
+    }
+
+    function cambiarAnoMantenimiento(nuevoAno) {
+      anoMantSel = nuevoAno;
+      filtrarDashboardMantenimientos();
+    }
+
+    function limpiarFiltrosMantenimientos() {
+      document.getElementById("buscador-mantenimientos").value = "";
+      document.getElementById("filtro-entidad-mant").value = "";
+      filtrarDashboardMantenimientos();
+    }
+
+    function ajustarInputMant(id, delta) {
+      reproducirBeep();
+      const el = document.getElementById(id);
+      const act = parseFloat(el.value) || 0;
+      el.value = Math.max(0, act + delta);
+    }
+
+    function seleccionarEntidadMant(nombre) {
+      reproducirBeep();
+      document.getElementById("mant-entidad").value = nombre;
+      document.querySelectorAll(".btn-entidad-mant").forEach(btn => {
+        if (btn.textContent.trim() === nombre) {
+          btn.className = "btn-entidad-mant p-2.5 rounded-xl border border-indigo-500 font-bold text-center transition active:scale-95 text-indigo-950 bg-indigo-100 ring-2 ring-indigo-500 ring-offset-1";
+        } else {
+          btn.className = "btn-entidad-mant p-2.5 rounded-xl border border-slate-200 font-bold text-center transition active:scale-95 text-slate-700 bg-slate-50 hover:bg-slate-100";
+        }
+      });
+    }
+
+    function actualizarAnoMantenimiento() {
+      const f = document.getElementById("mant-fecha").value;
+      if (f) {
+        const [y] = f.split("-");
+        document.getElementById("mant-ano").value = y;
+      }
+    }
+
+    function abrirModalMantenimiento(idEditar = null) {
+      const modal = document.getElementById("modal-mantenimiento");
+      const btnEliminar = document.getElementById("btn-eliminar-mant");
+      document.getElementById("mant-id").value = idEditar || "";
+
+      if (idEditar) {
+        document.getElementById("modal-mant-titulo").textContent = "Modificar Mantenimiento";
+        btnEliminar.classList.remove("hidden");
+
+        const idxId = headersSeccionActual.findIndex(h => h.trim().toUpperCase() === "ID");
+        const fila = filasSeccionActual.find(f => (f[idxId] || "").toString() === idEditar.toString());
+        if (fila) {
+          const getV = (k) => {
+            const i = headersSeccionActual.findIndex(h => h.toLowerCase().includes(k));
+            return i !== -1 ? (fila[i] || "").toString().trim() : "";
+          };
+          const fRaw = getV("día") || getV("dia");
+          if (fRaw.includes("/")) {
+            const [d, m, a] = fRaw.split("/");
+            document.getElementById("mant-fecha").value = `${a}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+          } else {
+            document.getElementById("mant-fecha").value = fRaw;
+          }
+          actualizarAnoMantenimiento();
+          seleccionarEntidadMant(getV("vehículo") || getV("vehiculo") || getV("vivienda"));
+          document.getElementById("mant-descripcion").value = getV("descrip");
+          document.getElementById("mant-precio").value = getV("precio").replace(/[€\s]/g, "").replace(",", ".");
+          document.getElementById("mant-km").value = getV("km").replace(/\./g, "").trim();
+          document.getElementById("mant-empresa").value = getV("empresa");
+          document.getElementById("mant-enlace").value = getV("enlace");
+          document.getElementById("mant-notas").value = getV("nota");
+          document.getElementById("texto-mant-pdf").textContent = getV("pdf") ? "Conservar archivo" : "Adjuntar PDF";
+          document.getElementById("texto-mant-foto").textContent = getV("foto") ? "Conservar foto" : "Foto";
+        }
+      } else {
+        document.getElementById("modal-mant-titulo").textContent = "Añadir Mantenimiento";
+        btnEliminar.classList.add("hidden");
+        const ahora = new Date();
+        const yyyy = ahora.getFullYear();
+        const mm = String(ahora.getMonth() + 1).padStart(2, "0");
+        const dd = String(ahora.getDate()).padStart(2, "0");
+        document.getElementById("mant-fecha").value = `${yyyy}-${mm}-${dd}`;
+        actualizarAnoMantenimiento();
+        document.getElementById("mant-descripcion").value = "";
+        document.getElementById("mant-precio").value = "0.00";
+        document.getElementById("mant-km").value = "";
+        document.getElementById("mant-empresa").value = "";
+        document.getElementById("mant-enlace").value = "";
+        document.getElementById("mant-notas").value = "";
+        document.getElementById("mant-file-pdf").value = "";
+        document.getElementById("mant-file-foto").value = "";
+        document.getElementById("texto-mant-pdf").textContent = "Adjuntar PDF";
+        document.getElementById("texto-mant-foto").textContent = "Foto";
+        seleccionarEntidadMant("");
+      }
+
+      document.body.classList.add("overflow-hidden");
+      modal.classList.remove("hidden");
+    }
+
+    function cerrarModalMantenimiento() {
+      document.getElementById("modal-mantenimiento").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function filtrarDashboardMantenimientos() {
+      const q = quitarAcentos(document.getElementById("buscador-mantenimientos")?.value || "");
+      const ano = document.getElementById("filtro-ano-mant")?.value || "";
+      const ent = document.getElementById("filtro-entidad-mant")?.value || "";
+
+      const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+      const idxEnt = headersSeccionActual.findIndex(h => h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("vivienda"));
+      const idxCant = headersSeccionActual.findIndex(h => h.toLowerCase().includes("precio"));
+
+      const parseC = (f) => {
+        if (idxCant === -1) return 0;
+        const raw = (f[idxCant] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        return parseFloat(raw) || 0;
+      };
+
+      const filtradas = filasSeccionActual.filter(f => {
+        if (q && !quitarAcentos(f.join(" ")).includes(q)) return false;
+        if (ano && idxAno !== -1 && (f[idxAno] || "").toString().trim() !== ano) return false;
+        if (ent && idxEnt !== -1 && (f[idxEnt] || "").toString().trim() !== ent) return false;
+        return true;
+      });
+
+      // KPIs
+      const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+      const totalHistorico = filasSeccionActual.reduce((acc, f) => acc + parseC(f), 0);
+      const totalFiltrado = filtradas.reduce((acc, f) => acc + parseC(f), 0);
+      const media = filtradas.length > 0 ? (totalFiltrado / filtradas.length) : 0;
+
+      // Calcular entidad top
+      const mapaTotalesEnt = {};
+      filtradas.forEach(f => {
+        const entidad = idxEnt !== -1 ? (f[idxEnt] || "Otros").toString().trim() : "Otros";
+        mapaTotalesEnt[entidad] = (mapaTotalesEnt[entidad] || 0) + parseC(f);
+      });
+      const entTop = Object.keys(mapaTotalesEnt).sort((a, b) => mapaTotalesEnt[b] - mapaTotalesEnt[a])[0] || "—";
+      const entTopCant = mapaTotalesEnt[entTop] || 0;
+
+      document.getElementById("stat-mant-total").textContent = fmt(totalHistorico);
+      document.getElementById("sub-mant-total").textContent = `${filasSeccionActual.length} registros totales`;
+      document.getElementById("stat-mant-ano").textContent = fmt(totalFiltrado);
+      document.getElementById("sub-mant-ano").textContent = ano ? `Año ${ano}` : "Todos los años";
+      document.getElementById("stat-mant-top").textContent = entTop;
+      document.getElementById("sub-mant-top").textContent = fmt(entTopCant);
+      document.getElementById("stat-mant-media").textContent = fmt(media);
+
+      renderizarMantenimientosBBVA(filtradas);
+    }
+
+    function renderizarMantenimientosBBVA(filas) {
+      const cont = document.getElementById("contenedor-mantenimientos-bbva");
+      if (!cont) return;
+
+      if (filas.length === 0) {
+        cont.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">No se encontraron mantenimientos registrados.</div>`;
+        return;
+      }
+
+      const idxId = headersSeccionActual.findIndex(h => h.trim().toUpperCase() === "ID");
+      const idxFecha = headersSeccionActual.findIndex(h => h.toLowerCase().includes("día") || h.toLowerCase().includes("dia"));
+      const idxEnt = headersSeccionActual.findIndex(h => h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("vivienda"));
+      const idxDesc = headersSeccionActual.findIndex(h => h.toLowerCase().includes("descrip"));
+      const idxPrecio = headersSeccionActual.findIndex(h => h.toLowerCase().includes("precio"));
+      const idxKm = headersSeccionActual.findIndex(h => h.toLowerCase().includes("km"));
+      const idxNotas = headersSeccionActual.findIndex(h => h.toLowerCase().includes("nota"));
+      const idxFoto = headersSeccionActual.findIndex(h => h.toLowerCase().includes("foto") || h.toLowerCase().includes("imagen"));
+      const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxEnlace = headersSeccionActual.findIndex(h => h.toLowerCase().includes("enlace"));
+      const idxPdf = headersSeccionActual.findIndex(h => h.toLowerCase().includes("pdf"));
+
+      const parseC = (f) => {
+        if (idxPrecio === -1) return 0;
+        const raw = (f[idxPrecio] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        return parseFloat(raw) || 0;
+      };
+
+      const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+
+      // Agrupar por Bien (Vehículo o Inmueble)
+      const mapaBienes = {};
+      filas.forEach(f => {
+        const bien = idxEnt !== -1 ? (f[idxEnt] || "VARIOS").toString().trim() : "VARIOS";
+        if (!mapaBienes[bien]) mapaBienes[bien] = [];
+        mapaBienes[bien].push(f);
+      });
+
+      const ordenBienes = Object.keys(mapaBienes).sort((a, b) => {
+        const totA = mapaBienes[a].reduce((acc, f) => acc + parseC(f), 0);
+        const totB = mapaBienes[b].reduce((acc, f) => acc + parseC(f), 0);
+        return totB - totA;
+      });
+
+      let htmlFinal = "";
+
+      ordenBienes.forEach(bien => {
+        const listaBien = mapaBienes[bien];
+        const totalBien = listaBien.reduce((acc, f) => acc + parseC(f), 0);
+        const bUpper = bien.toUpperCase();
+
+        const esMoto = bUpper.includes("MOTO") || bUpper.includes("KYMCO");
+        const esBici = bUpper.includes("ORBEA") || bUpper.includes("MONDRAKER");
+        const esPiso = bUpper.includes("PISO") || bUpper.includes("VIVIENDA");
+        const icono = esMoto ? "fa-motorcycle text-sky-600" : (esBici ? "fa-bicycle text-emerald-600" : (esPiso ? "fa-house text-violet-600" : "fa-car-side text-indigo-600"));
+
+        let bloque = `
+          <div class="bg-white rounded-2xl border border-slate-300 shadow-sm p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-sm shadow-2xs shrink-0">
+                  <i class="fa-solid ${icono}"></i>
+                </span>
+                <div class="min-w-0">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-900 block truncate">${bien}</span>
+                  <span class="text-[10px] text-slate-400 font-medium">${listaBien.length} intervenciones</span>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-slate-900 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">${fmt(totalBien)}</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+        `;
+
+        // Orden cronológico descendente (lo más nuevo arriba)
+        listaBien.sort((a, b) => {
+          const fA = idxFecha !== -1 ? (a[idxFecha] || "") : "";
+          const fB = idxFecha !== -1 ? (b[idxFecha] || "") : "";
+          return fB.localeCompare(fA);
+        });
+
+        listaBien.forEach(f => {
+          const id = idxId !== -1 ? f[idxId] : "";
+          const fecha = idxFecha !== -1 ? (f[idxFecha] || "").toString().trim() : "";
+          const desc = idxDesc !== -1 ? (f[idxDesc] || "").toString().trim() : "";
+          const prNum = parseC(f);
+          const prFmt = fmt(prNum);
+          const km = idxKm !== -1 ? (f[idxKm] || "").toString().trim() : "";
+          const emp = idxEmp !== -1 ? (f[idxEmp] || "").toString().trim() : "";
+          const notas = idxNotas !== -1 ? (f[idxNotas] || "").toString().trim() : "";
+          const enlace = idxEnlace !== -1 ? (f[idxEnlace] || "").toString().trim() : "";
+          const foto = idxFoto !== -1 ? (f[idxFoto] || "").toString().trim() : "";
+          const pdf = idxPdf !== -1 ? (f[idxPdf] || "").toString().trim() : "";
+
+          let badgesArchivos = "";
+          if (enlace.startsWith("http")) {
+            badgesArchivos += `<a href="${enlace}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="Ver producto" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a>`;
+          }
+          if (foto) {
+            const fotoEsc = foto.replace(/'/g, "\\'");
+            badgesArchivos += `<button type="button" onclick="event.stopPropagation(); abrirArchivoMantenimiento('${fotoEsc}', 'foto')" title="Ver foto" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 text-sky-600 hover:bg-sky-100 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-image text-xs"></i></button>`;
+          }
+          if (pdf) {
+            const pdfEsc = pdf.replace(/'/g, "\\'");
+            badgesArchivos += `<button type="button" onclick="event.stopPropagation(); abrirArchivoMantenimiento('${pdfEsc}', 'pdf')" title="Ver PDF" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 hover:scale-105 transition shadow-2xs"><i class="fa-solid fa-file-pdf text-xs"></i></button>`;
+          }
+
+          bloque += `
+            <div onclick="abrirModalMantenimiento('${id}')" class="py-3 hover:bg-slate-50 transition cursor-pointer flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[11px] font-bold text-slate-800">${fecha}</span>
+                  ${km ? `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold px-1.5 py-0.2 rounded-md"><i class="fa-solid fa-gauge text-[9px] mr-1"></i>${km} km</span>` : ""}
+                  ${emp ? `<span class="bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold px-1.5 py-0.2 rounded-md truncate max-w-[200px]"><i class="fa-regular fa-building text-[9px] mr-1"></i>${emp}</span>` : ""}
+                </div>
+                <p class="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed font-medium">${desc}</p>
+                ${notas ? `<p class="text-[11px] text-blue-800 italic leading-snug">${notas}</p>` : ""}
+              </div>
+              <div class="text-right shrink-0 flex flex-col items-end gap-1.5 pl-2">
+                <span class="text-xs sm:text-sm font-bold text-slate-900">${prFmt}</span>
+                <div class="flex items-center gap-1.5">${badgesArchivos}</div>
+              </div>
+            </div>
+          `;
+        });
+
+        bloque += `</div></div>`;
+        htmlFinal += bloque;
+      });
+
+      cont.innerHTML = htmlFinal;
+    }
+
+    async function abrirArchivoMantenimiento(rutaOUrl, tipo) {
+      if (!rutaOUrl) return;
+      if (rutaOUrl.startsWith("http")) {
+        abrirVisorAdjunto(rutaOUrl, tipo === "pdf" ? "Documento PDF" : "Foto", tipo === "pdf" ? "pdf" : "imagen");
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&action=get_pdf&ruta=${encodeURIComponent(rutaOUrl)}`);
+        const json = await res.json();
+        if (json.status === "ok" && json.url) {
+          abrirVisorAdjunto(json.url, tipo === "pdf" ? "Documento PDF" : "Foto", tipo === "pdf" ? "pdf" : "imagen");
+        } else {
+          alert(json.message || "Archivo no localizado en Drive.");
+        }
+      } catch (e) {
+        alert("Error al cargar el archivo: " + e.message);
+      }
+    }
+
+    async function guardarMantenimiento(e) {
+      e.preventDefault();
+      const entidad = document.getElementById("mant-entidad").value;
+      if (!entidad) {
+        alert("Selecciona un vehículo o vivienda.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-guardar-mant");
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      const id = document.getElementById("mant-id").value;
+      const fechaRaw = document.getElementById("mant-fecha").value;
+      const [y, m, d] = fechaRaw.split("-");
+      const fechaFmt = `${d}/${m}/${y}`;
+
+      const filePdf = document.getElementById("mant-file-pdf").files[0];
+      const fileFoto = document.getElementById("mant-file-foto").files[0];
+      const [pdfBase64, fotoBase64] = await Promise.all([
+        leerArchivoComoBase64(filePdf),
+        leerArchivoComoBase64(fileFoto)
+      ]);
+
+      const payload = {
+        token: tokenActual,
+        hoja: "MANTENIMIENTOS",
+        action: id ? "edit" : "add",
+        id: id || undefined,
+        ano: y,
+        dia: fechaFmt,
+        vehiculo: entidad,
+        descripcion: document.getElementById("mant-descripcion").value.trim(),
+        precio: document.getElementById("mant-precio").value,
+        km: document.getElementById("mant-km").value,
+        notas: document.getElementById("mant-notas").value.trim(),
+        empresa: document.getElementById("mant-empresa").value.trim(),
+        enlace: document.getElementById("mant-enlace").value.trim(),
+        pdfBase64: pdfBase64,
+        imgBase64: fotoBase64,
+        imgMime: fileFoto ? fileFoto.type : "image/jpeg"
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "Error al guardar");
+        cerrarModalMantenimiento();
+        await cargarDatos(tokenActual, true, "MANTENIMIENTOS");
+      } catch (err) {
+        alert("No se pudo guardar: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar";
+      }
+    }
+
+    async function eliminarMantenimientoModal() {
+      const id = document.getElementById("mant-id").value;
+      if (!id || !confirm("¿Eliminar este registro de mantenimiento?")) return;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: tokenActual,
+            hoja: "MANTENIMIENTOS",
+            action: "delete",
+            id: id
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "Error al eliminar");
+        cerrarModalMantenimiento();
+        await cargarDatos(tokenActual, true, "MANTENIMIENTOS");
       } catch (err) {
         alert("No se pudo eliminar: " + err.message);
       }
