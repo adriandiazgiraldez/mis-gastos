@@ -2225,6 +2225,23 @@
       <form onsubmit="guardarSeguro(event)" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
         <input type="hidden" id="seg-id" value="">
 
+        <!-- Switch ITV tipo iOS -->
+        <div class="p-3 bg-amber-50/70 border border-amber-200/90 rounded-2xl flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-black shadow-2xs">
+              ITV
+            </div>
+            <div>
+              <span class="text-xs font-bold text-slate-800 block">Cita ITV</span>
+              <span class="text-[10px] text-slate-500 block font-medium">Adapta el formulario para la Inspección Técnica de Vehículos</span>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer select-none shrink-0">
+            <input type="checkbox" id="toggle-es-itv" onchange="toggleModoITV(this.checked)" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 transition-colors duration-300 ease-in-out after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-sm after:transition-all after:duration-300 peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
         <!-- Vehículo | Vivienda y Precio -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="relative">
@@ -2270,8 +2287,8 @@
           </div>
         </div>
 
-        <!-- Nº Póliza y Tipo de Cobertura -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Nº Póliza y Tipo de Cobertura (Ocultables con ITV) -->
+        <div id="bloque-poliza-cobertura-seg" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nº Póliza</label>
             <input type="text" id="seg-poliza" placeholder="Ej. 123456789" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
@@ -2283,16 +2300,16 @@
         </div>
 
         <!-- Fechas: Inicio, Fin, Próximo recibo -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div id="contenedor-fechas-seg" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Inicio</label>
+            <label id="label-seg-fecha-inicio" class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Inicio</label>
             <input type="date" id="seg-fecha-inicio" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Fin</label>
+            <label id="label-seg-fecha-fin" class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Fin</label>
             <input type="date" id="seg-fecha-fin" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
-          <div>
+          <div id="col-proximo-recibo-seg">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Próximo recibo</label>
             <input type="date" id="seg-proximo-recibo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
@@ -2319,15 +2336,15 @@
         </div>
 
         <!-- Página Web y Cuenta Bancaria -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
+        <div id="contenedor-web-cuenta-seg" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="col-web-seg">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Página Web</label>
             <div class="relative">
               <i class="fa-solid fa-link absolute left-3 top-2.5 text-xs text-slate-400"></i>
               <input type="url" id="seg-web" placeholder="https://..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
             </div>
           </div>
-          <div>
+          <div id="col-cuenta-seg">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cuenta Bancaria</label>
             <input type="text" id="seg-cuenta" placeholder="Ej. BBVA, Santander..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
@@ -11699,10 +11716,42 @@ const MAPA_COLORES_TIPO_INGRESO = {
       }
     }
 
+    function toggleModoITV(activado) {
+      const blqPoliza = document.getElementById("bloque-poliza-cobertura-seg");
+      const colProx = document.getElementById("col-proximo-recibo-seg");
+      const colCuenta = document.getElementById("col-cuenta-seg");
+      const blqRenovar = document.getElementById("bloque-renovar-seguro");
+      const contFechas = document.getElementById("contenedor-fechas-seg");
+      const contWebCuenta = document.getElementById("contenedor-web-cuenta-seg");
+
+      if (blqPoliza) blqPoliza.classList.toggle("hidden", activado);
+      if (colProx) colProx.classList.toggle("hidden", activado);
+      if (colCuenta) colCuenta.classList.toggle("hidden", activado);
+      if (blqRenovar) {
+        if (activado) blqRenovar.classList.add("hidden");
+        else if (document.getElementById("seg-id")?.value) blqRenovar.classList.remove("hidden");
+      }
+
+      if (contFechas) {
+        contFechas.className = activado
+          ? "grid grid-cols-1 sm:grid-cols-2 gap-3"
+          : "grid grid-cols-1 sm:grid-cols-3 gap-3";
+      }
+
+      if (contWebCuenta) {
+        contWebCuenta.className = activado
+          ? "grid grid-cols-1 gap-3"
+          : "grid grid-cols-1 sm:grid-cols-2 gap-3";
+      }
+    }
+
     function abrirModalSeguro(idEditar = null) {
       const modal = document.getElementById("modal-seguro");
       const btnEliminar = document.getElementById("btn-eliminar-seg");
       document.getElementById("seg-id").value = idEditar || "";
+      const toggleITV = document.getElementById("toggle-es-itv");
+      if (toggleITV) toggleITV.checked = false;
+      toggleModoITV(false);
 
       const aIso = (val) => {
         if (!val) return "";
@@ -11728,14 +11777,23 @@ const MAPA_COLORES_TIPO_INGRESO = {
             const i = headersSeccionActual.findIndex(h => h.toLowerCase().includes(k));
             return i !== -1 ? (fila[i] || "").toString().trim() : "";
           };
-          document.getElementById("seg-entidad").value = getV("vehículo") || getV("vehiculo") || getV("vivienda");
-          document.getElementById("seg-precio").value = getV("precio").replace(/[€\s]/g, "").replace(",", ".");
+          const entidadVal = getV("vehículo") || getV("vehiculo") || getV("vivienda");
           const compVal = getV("compañ") || getV("compan");
+          const cobVal = getV("tipo de cobertura") || getV("cobertura");
+
+          document.getElementById("seg-entidad").value = entidadVal;
+          document.getElementById("seg-precio").value = getV("precio").replace(/[€\s]/g, "").replace(",", ".");
           document.getElementById("seg-compania").value = compVal;
           const favVal = getV("favicon") || obtenerFaviconCompaniaSeguro(compVal);
           document.getElementById("seg-url-icono").value = favVal.startsWith("url:") ? favVal.slice(4) : favVal;
           document.getElementById("seg-poliza").value = getV("nº póliza") || getV("nº poliza") || getV("póliza") || getV("poliza");
-          document.getElementById("seg-cobertura").value = getV("cobertura");
+          document.getElementById("seg-cobertura").value = cobVal;
+
+          const esCitaITV = compVal.toUpperCase().includes("ITV") || entidadVal.toUpperCase().includes("ITV") || cobVal.toUpperCase().includes("ITV");
+          if (toggleITV) {
+            toggleITV.checked = esCitaITV;
+            toggleModoITV(esCitaITV);
+          }
           document.getElementById("seg-fecha-inicio").value = aIso(getV("inicio"));
           document.getElementById("seg-fecha-fin").value = aIso(getV("fin"));
           document.getElementById("seg-proximo-recibo").value = aIso(getV("próximo") || getV("proximo"));
