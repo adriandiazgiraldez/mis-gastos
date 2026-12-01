@@ -2233,7 +2233,7 @@
             </div>
             <div>
               <span class="text-xs font-bold text-slate-800 block">Cita ITV</span>
-              <span class="text-[10px] text-slate-500 block font-medium">Adapta el formulario para la Inspección Técnica de Vehículos</span>
+              <span class="text-[10px] text-slate-500 block font-medium">Añade la cita de tu próxima Inspección Técnica de Vehículos</span>
             </div>
           </div>
           <label class="relative inline-flex items-center cursor-pointer select-none shrink-0">
@@ -2242,9 +2242,20 @@
           </label>
         </div>
 
+        <!-- Selector con botones estilo Combustible al activar Cita ITV -->
+        <div id="bloque-vehiculos-itv" class="hidden">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-semibold text-slate-500">Vehículo para ITV *</label>
+            <button type="button" onclick="abrirModalVehiculos()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+              <i class="fa-solid fa-gear text-[10px]"></i> Gestionar vehículos
+            </button>
+          </div>
+          <div id="seg-lista-vehiculos-itv" class="grid grid-cols-2 gap-2.5 sm:gap-2"></div>
+        </div>
+
         <!-- Vehículo | Vivienda y Precio -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="relative">
+        <div id="contenedor-entidad-precio-seg" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="col-entidad-seg" class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Vehículo | Vivienda *</label>
             <div class="relative">
               <input type="text" id="seg-entidad" required autocomplete="off"
@@ -2301,11 +2312,11 @@
 
         <!-- Fechas: Inicio, Fin, Próximo recibo -->
         <div id="contenedor-fechas-seg" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
+          <div id="col-fecha-inicio-seg">
             <label id="label-seg-fecha-inicio" class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Inicio</label>
             <input type="date" id="seg-fecha-inicio" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
-          <div>
+          <div id="col-fecha-fin-seg">
             <label id="label-seg-fecha-fin" class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha Fin</label>
             <input type="date" id="seg-fecha-fin" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
@@ -2315,17 +2326,17 @@
           </div>
         </div>
 
-        <!-- Adjuntos: Recibo PDF y Póliza PDF -->
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Recibo PDF</label>
+        <!-- Adjuntos: Recibo PDF (o Informe ITV) y Póliza PDF -->
+        <div id="contenedor-adjuntos-seg" class="grid grid-cols-2 gap-3">
+          <div id="col-recibo-pdf-seg">
+            <label id="label-seg-recibo-pdf" class="block text-[11px] font-semibold text-slate-500 mb-1">Recibo PDF</label>
             <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
               <i class="fa-regular fa-file-pdf text-rose-500 text-sm group-hover:scale-110 transition-transform"></i>
               <span id="texto-seg-recibo-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar Recibo</span>
               <input type="file" id="seg-file-recibo-pdf" accept="application/pdf" onchange="mostrarNombreArchivo('seg-file-recibo-pdf', 'texto-seg-recibo-pdf', 'Recibo adjuntado')" class="hidden">
             </label>
           </div>
-          <div>
+          <div id="col-poliza-pdf-seg">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Póliza PDF</label>
             <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
               <i class="fa-regular fa-file-pdf text-indigo-500 text-sm group-hover:scale-110 transition-transform"></i>
@@ -11716,7 +11727,65 @@ const MAPA_COLORES_TIPO_INGRESO = {
       }
     }
 
+    function renderizarBotonesVehiculosITV() {
+      const cont = document.getElementById("seg-lista-vehiculos-itv");
+      if (!cont) return;
+      const vehiculos = obtenerVehiculos();
+      const selActual = (document.getElementById("seg-entidad")?.value || "").trim().toUpperCase();
+
+      cont.innerHTML = vehiculos.map((v, idx) => {
+        const etiqueta = `${v.nombre} | ${v.matricula}`.toUpperCase();
+        const activo = selActual === etiqueta || selActual.includes(v.matricula.toUpperCase());
+        const nom = v.nombre.toUpperCase();
+        const esMoto = nom.includes("MOTO");
+        const icono = esMoto ? "fa-motorcycle" : "fa-car-side";
+
+        let colorBase = "bg-white text-slate-700 border-slate-200 hover:bg-slate-50";
+        let colorIcono = "text-rose-500";
+        if (nom.includes("MERCEDES")) {
+          colorBase = "bg-amber-100/80 text-amber-950 border-amber-300 hover:bg-amber-100";
+          colorIcono = "text-amber-600";
+        } else if (nom.includes("SEAT")) {
+          colorBase = "bg-slate-200/80 text-slate-900 border-slate-300 hover:bg-slate-200";
+          colorIcono = "text-slate-600";
+        } else if (esMoto) {
+          colorBase = "bg-sky-100/80 text-sky-950 border-sky-300 hover:bg-sky-100";
+          colorIcono = "text-sky-600";
+        }
+
+        const clases = activo
+          ? "bg-indigo-100 text-indigo-950 border-indigo-500 ring-2 ring-indigo-500 ring-offset-1"
+          : colorBase;
+
+        return `<button type="button" onclick="seleccionarVehiculoITV('${etiqueta.replace(/'/g, "\\'")}')" class="flex flex-col items-center justify-center gap-1.5 py-3 sm:py-2.5 px-2.5 rounded-2xl sm:rounded-xl border font-bold text-xs transition active:scale-95 text-center ${clases}">
+          <i class="fa-solid ${icono} text-xl sm:text-sm ${activo ? 'text-indigo-600' : colorIcono}"></i>
+          <span class="leading-tight truncate max-w-full">${v.nombre}</span>
+          <div class="inline-flex items-center border border-slate-800 rounded overflow-hidden bg-white shadow-2xs h-5">
+            <div class="bg-[#003399] text-white px-1 h-full flex flex-col items-center justify-center leading-none">
+              <span class="text-[5px] text-amber-300">★</span>
+              <span class="text-[7px] font-bold">E</span>
+            </div>
+            <span class="px-1.5 text-[10px] font-black tracking-wider text-slate-900 font-mono">${v.matricula}</span>
+          </div>
+        </button>`;
+      }).join("");
+    }
+
+    function seleccionarVehiculoITV(etiqueta) {
+      reproducirBeep();
+      document.getElementById("seg-entidad").value = etiqueta;
+      const compInput = document.getElementById("seg-compania");
+      if (compInput && (!compInput.value.trim() || compInput.value.toUpperCase() === "ITV")) {
+        compInput.value = "ITV";
+      }
+      renderizarBotonesVehiculosITV();
+    }
+
     function toggleModoITV(activado) {
+      const blqVehITV = document.getElementById("bloque-vehiculos-itv");
+      const colEntidadSeg = document.getElementById("col-entidad-seg");
+      const contEntidadPrecio = document.getElementById("contenedor-entidad-precio-seg");
+
       const blqPoliza = document.getElementById("bloque-poliza-cobertura-seg");
       const colProx = document.getElementById("col-proximo-recibo-seg");
       const colCuenta = document.getElementById("col-cuenta-seg");
@@ -11724,18 +11793,59 @@ const MAPA_COLORES_TIPO_INGRESO = {
       const contFechas = document.getElementById("contenedor-fechas-seg");
       const contWebCuenta = document.getElementById("contenedor-web-cuenta-seg");
 
+      // Fechas: ocultar Inicio y renombrar Fin a Próxima Inspección
+      const colFecIni = document.getElementById("col-fecha-inicio-seg");
+      const labelFecFin = document.getElementById("label-seg-fecha-fin");
+
+      // Adjuntos: ocultar completamente en Cita ITV
+      const contAdjuntos = document.getElementById("contenedor-adjuntos-seg");
+
+      // Input Compañía
+      const compInput = document.getElementById("seg-compania");
+
+      if (activado) {
+        if (blqVehITV) blqVehITV.classList.remove("hidden");
+        if (colEntidadSeg) colEntidadSeg.classList.add("hidden");
+        if (contEntidadPrecio) contEntidadPrecio.className = "grid grid-cols-1 gap-3";
+        renderizarBotonesVehiculosITV();
+
+        // Poner "ITV Veiasa" por defecto en Compañía
+        if (compInput && (!compInput.value.trim() || compInput.value.toUpperCase() === "ITV")) {
+          compInput.value = "ITV Veiasa";
+        }
+
+        // Ocultar fecha de inicio y renombrar fecha fin
+        if (colFecIni) colFecIni.classList.add("hidden");
+        if (labelFecFin) labelFecFin.textContent = "Próxima Inspección";
+        if (contFechas) contFechas.className = "grid grid-cols-1 gap-3";
+
+        // Ocultar bloque de adjuntos/PDF
+        if (contAdjuntos) contAdjuntos.classList.add("hidden");
+      } else {
+        if (blqVehITV) blqVehITV.classList.add("hidden");
+        if (colEntidadSeg) colEntidadSeg.classList.remove("hidden");
+        if (contEntidadPrecio) contEntidadPrecio.className = "grid grid-cols-1 sm:grid-cols-2 gap-3";
+
+        // Restaurar labels y visibilidad de fechas
+        if (colFecIni) colFecIni.classList.remove("hidden");
+        if (labelFecFin) labelFecFin.textContent = "Fecha Fin";
+        if (contFechas) contFechas.className = "grid grid-cols-1 sm:grid-cols-3 gap-3";
+
+        // Restaurar bloque de adjuntos/PDF
+        if (contAdjuntos) {
+          contAdjuntos.classList.remove("hidden");
+          contAdjuntos.className = "grid grid-cols-2 gap-3";
+        }
+        const colPolPdf = document.getElementById("col-poliza-pdf-seg");
+        if (colPolPdf) colPolPdf.classList.remove("hidden");
+      }
+
       if (blqPoliza) blqPoliza.classList.toggle("hidden", activado);
       if (colProx) colProx.classList.toggle("hidden", activado);
       if (colCuenta) colCuenta.classList.toggle("hidden", activado);
       if (blqRenovar) {
         if (activado) blqRenovar.classList.add("hidden");
         else if (document.getElementById("seg-id")?.value) blqRenovar.classList.remove("hidden");
-      }
-
-      if (contFechas) {
-        contFechas.className = activado
-          ? "grid grid-cols-1 sm:grid-cols-2 gap-3"
-          : "grid grid-cols-1 sm:grid-cols-3 gap-3";
       }
 
       if (contWebCuenta) {
@@ -11806,7 +11916,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
           document.getElementById("texto-seg-poliza-pdf").textContent = tienePoliza ? "Conservar póliza" : "Adjuntar Póliza";
         }
       } else {
-        document.getElementById("modal-seg-titulo").textContent = "Añadir Seguro";
+        document.getElementById("modal-seg-titulo").textContent = "Añadir Seguro o cita ITV";
         btnEliminar.classList.add("hidden");
         if (blqRenovar) blqRenovar.classList.add("hidden");
         const hoyIso = new Date().toISOString().split("T")[0];
