@@ -2373,21 +2373,33 @@
 
         <!-- Adjuntos: Recibo PDF (o Informe ITV) y Póliza PDF -->
         <div id="contenedor-adjuntos-seg" class="grid grid-cols-2 gap-3">
+          <input type="hidden" id="seg-eliminar-recibo" value="0">
+          <input type="hidden" id="seg-eliminar-poliza" value="0">
           <div id="col-recibo-pdf-seg">
             <label id="label-seg-recibo-pdf" class="block text-[11px] font-semibold text-slate-500 mb-1">Recibo PDF</label>
-            <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
-              <i class="fa-regular fa-file-pdf text-rose-500 text-sm group-hover:scale-110 transition-transform"></i>
-              <span id="texto-seg-recibo-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar Recibo</span>
-              <input type="file" id="seg-file-recibo-pdf" accept="application/pdf" onchange="mostrarNombreArchivo('seg-file-recibo-pdf', 'texto-seg-recibo-pdf', 'Recibo adjuntado')" class="hidden">
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label id="box-seg-recibo-pdf" class="flex-1 min-w-0 flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
+                <i id="icono-seg-recibo-pdf" class="fa-regular fa-file-pdf text-rose-500 text-sm group-hover:scale-110 transition-transform shrink-0"></i>
+                <span id="texto-seg-recibo-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar Recibo</span>
+                <input type="file" id="seg-file-recibo-pdf" accept="application/pdf" onchange="alSeleccionarArchivoSeguro('recibo')" class="hidden">
+              </label>
+              <button type="button" id="btn-eliminar-recibo-pdf" onclick="quitarAdjuntoSeguro('recibo')" title="Eliminar recibo adjunto" class="hidden w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0 transition active:scale-95">
+                <i class="fa-regular fa-trash-can text-xs"></i>
+              </button>
+            </div>
           </div>
           <div id="col-poliza-pdf-seg">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Póliza PDF</label>
-            <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
-              <i class="fa-regular fa-file-pdf text-indigo-500 text-sm group-hover:scale-110 transition-transform"></i>
-              <span id="texto-seg-poliza-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar Póliza</span>
-              <input type="file" id="seg-file-poliza-pdf" accept="application/pdf" onchange="mostrarNombreArchivo('seg-file-poliza-pdf', 'texto-seg-poliza-pdf', 'Póliza adjuntada')" class="hidden">
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label id="box-seg-poliza-pdf" class="flex-1 min-w-0 flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group">
+                <i id="icono-seg-poliza-pdf" class="fa-regular fa-file-pdf text-indigo-500 text-sm group-hover:scale-110 transition-transform shrink-0"></i>
+                <span id="texto-seg-poliza-pdf" class="text-[11px] text-slate-600 truncate font-medium">Adjuntar Póliza</span>
+                <input type="file" id="seg-file-poliza-pdf" accept="application/pdf" onchange="alSeleccionarArchivoSeguro('poliza')" class="hidden">
+              </label>
+              <button type="button" id="btn-eliminar-poliza-pdf" onclick="quitarAdjuntoSeguro('poliza')" title="Eliminar póliza adjunta" class="hidden w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0 transition active:scale-95">
+                <i class="fa-regular fa-trash-can text-xs"></i>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -12145,7 +12157,32 @@ const MAPA_COLORES_TIPO_INGRESO = {
               <span class="text-xs font-bold text-slate-900 bg-white border border-slate-200/80 px-2.5 py-0.5 rounded-lg shadow-2xs">${totalFmt}</span>
             </div>
             <div class="space-y-3">
-              ${lista.map(renderTarjetaSeguro).join("")}
+              ${(() => {
+                let ultimoMesAnoSeg = null;
+                return lista.map(f => {
+                  const finStr = idxFin !== -1 ? (f[idxFin] || "").toString().trim() : "";
+                  const finObj = parsearFechaSeguro(finStr);
+                  let separadorHtml = "";
+                  if (finObj && !isNaN(finObj.getTime())) {
+                    const textoSeparador = `${MESES_LISTA[finObj.getMonth()]} ${finObj.getFullYear()}`;
+                    if (textoSeparador !== ultimoMesAnoSeg) {
+                      ultimoMesAnoSeg = textoSeparador;
+                      separadorHtml = `
+                        <div class="flex items-center justify-center my-2 select-none">
+                          <div class="flex items-center gap-3 w-full max-w-xs justify-center">
+                            <div class="h-px bg-slate-300 flex-1"></div>
+                            <span class="px-3.5 py-1 text-xs font-black text-slate-700 bg-white/90 border border-slate-300 rounded-full shadow-2xs tracking-wider">
+                              ${textoSeparador}
+                            </span>
+                            <div class="h-px bg-slate-300 flex-1"></div>
+                          </div>
+                        </div>
+                      `;
+                    }
+                  }
+                  return separadorHtml + renderTarjetaSeguro(f);
+                }).join("");
+              })()}
             </div>
           </div>
         `;
@@ -12302,6 +12339,46 @@ const MAPA_COLORES_TIPO_INGRESO = {
       }
     }
 
+    function actualizarEstadoVisualPdfSeguro(tipo, tieneArchivo, texto) {
+      const box = document.getElementById(`box-seg-${tipo}-pdf`);
+      const icono = document.getElementById(`icono-seg-${tipo}-pdf`);
+      const span = document.getElementById(`texto-seg-${tipo}-pdf`);
+      const btnDel = document.getElementById(`btn-eliminar-${tipo}-pdf`);
+      const inputElim = document.getElementById(`seg-eliminar-${tipo}`);
+      const colorBase = tipo === "recibo" ? "text-rose-600" : "text-indigo-600";
+      const bgActivo = tipo === "recibo" ? "bg-rose-50/80 border-rose-300" : "bg-indigo-50/80 border-indigo-300";
+
+      if (inputElim) inputElim.value = "0";
+      if (span) span.textContent = texto;
+
+      if (tieneArchivo) {
+        if (box) box.className = `flex-1 min-w-0 flex items-center justify-center gap-2 border ${bgActivo} rounded-xl py-2.5 px-2.5 cursor-pointer transition group`;
+        if (icono) icono.className = `fa-solid fa-file-circle-check ${colorBase} text-sm shrink-0`;
+        if (span) span.className = `text-[11px] ${colorBase} truncate font-bold`;
+        if (btnDel) btnDel.classList.remove("hidden");
+      } else {
+        if (box) box.className = "flex-1 min-w-0 flex items-center justify-center gap-2 border border-dashed border-slate-300 hover:border-slate-400 rounded-xl py-2.5 px-2.5 cursor-pointer bg-slate-50/60 transition group";
+        if (icono) icono.className = `fa-regular fa-file-pdf ${tipo === "recibo" ? "text-rose-500" : "text-indigo-500"} text-sm group-hover:scale-110 transition-transform shrink-0`;
+        if (span) span.className = "text-[11px] text-slate-600 truncate font-medium";
+        if (btnDel) btnDel.classList.add("hidden");
+      }
+    }
+
+    function alSeleccionarArchivoSeguro(tipo) {
+      const input = document.getElementById(`seg-file-${tipo}-pdf`);
+      if (input && input.files && input.files[0]) {
+        actualizarEstadoVisualPdfSeguro(tipo, true, input.files[0].name);
+      }
+    }
+
+    function quitarAdjuntoSeguro(tipo) {
+      const input = document.getElementById(`seg-file-${tipo}-pdf`);
+      if (input) input.value = "";
+      actualizarEstadoVisualPdfSeguro(tipo, false, tipo === "recibo" ? "Adjuntar Recibo" : "Adjuntar Póliza");
+      const inputElim = document.getElementById(`seg-eliminar-${tipo}`);
+      if (inputElim) inputElim.value = "1";
+    }
+
     function abrirModalSeguro(idEditar = null) {
       const modal = document.getElementById("modal-seguro");
       const btnEliminar = document.getElementById("btn-eliminar-seg");
@@ -12359,8 +12436,10 @@ const MAPA_COLORES_TIPO_INGRESO = {
           document.getElementById("seg-notas").value = getV("nota");
           const tieneRecibo = getV("recibo pdf") || getV("recibo");
           const tienePoliza = getV("póliza pdf") || getV("poliza pdf");
-          document.getElementById("texto-seg-recibo-pdf").textContent = tieneRecibo ? "Conservar recibo" : "Adjuntar Recibo";
-          document.getElementById("texto-seg-poliza-pdf").textContent = tienePoliza ? "Conservar póliza" : "Adjuntar Póliza";
+          document.getElementById("seg-file-recibo-pdf").value = "";
+          document.getElementById("seg-file-poliza-pdf").value = "";
+          actualizarEstadoVisualPdfSeguro("recibo", !!tieneRecibo, tieneRecibo ? "Recibo subido" : "Adjuntar Recibo");
+          actualizarEstadoVisualPdfSeguro("poliza", !!tienePoliza, tienePoliza ? "Póliza subida" : "Adjuntar Póliza");
         }
       } else {
         document.getElementById("modal-seg-titulo").textContent = "Añadir Seguro o cita ITV";
@@ -12381,8 +12460,8 @@ const MAPA_COLORES_TIPO_INGRESO = {
         document.getElementById("seg-notas").value = "";
         document.getElementById("seg-file-recibo-pdf").value = "";
         document.getElementById("seg-file-poliza-pdf").value = "";
-        document.getElementById("texto-seg-recibo-pdf").textContent = "Adjuntar Recibo";
-        document.getElementById("texto-seg-poliza-pdf").textContent = "Adjuntar Póliza";
+        actualizarEstadoVisualPdfSeguro("recibo", false, "Adjuntar Recibo");
+        actualizarEstadoVisualPdfSeguro("poliza", false, "Adjuntar Póliza");
       }
 
       document.body.classList.add("overflow-hidden");
@@ -12442,7 +12521,9 @@ const MAPA_COLORES_TIPO_INGRESO = {
         cuenta: document.getElementById("seg-cuenta").value.trim(),
         notas: document.getElementById("seg-notas").value.trim(),
         pdfBase64: reciboBase64,
-        polizaPdfBase64: polizaBase64
+        polizaPdfBase64: polizaBase64,
+        eliminarRecibo: document.getElementById("seg-eliminar-recibo")?.value === "1",
+        eliminarPoliza: document.getElementById("seg-eliminar-poliza")?.value === "1"
       };
 
       try {
@@ -12545,8 +12626,6 @@ const MAPA_COLORES_TIPO_INGRESO = {
       if (nuevoPrecio !== "") document.getElementById("seg-precio").value = nuevoPrecio;
 
       document.getElementById("modal-renovar-seguro").classList.add("hidden");
-      const form = document.querySelector("#modal-seguro form");
-      if (form) form.requestSubmit();
     }
 
     async function eliminarSeguroModal() {
