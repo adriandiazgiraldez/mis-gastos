@@ -234,6 +234,45 @@
       #modal-ingreso label:has(input[type="file"]) i {
         font-size: 20px !important;
       }
+
+      /* Contorneado negro más grueso en cajas de texto, desplegables y adjuntos */
+      #modal-gasto input:not([type="checkbox"]):not([type="radio"]),
+      #modal-gasto select,
+      #modal-gasto textarea,
+      #modal-gasto label:has(input[type="file"]),
+      #modal-combustible input:not([type="checkbox"]):not([type="radio"]),
+      #modal-combustible select,
+      #modal-mantenimiento input:not([type="checkbox"]):not([type="radio"]),
+      #modal-mantenimiento select,
+      #modal-mantenimiento textarea,
+      #modal-mantenimiento label:has(input[type="file"]),
+      #modal-seguro input:not([type="checkbox"]):not([type="radio"]),
+      #modal-seguro select,
+      #modal-seguro textarea,
+      #modal-seguro label:has(input[type="file"]),
+      #modal-ingreso input:not([type="checkbox"]):not([type="radio"]),
+      #modal-ingreso select,
+      #modal-ingreso textarea,
+      #modal-ingreso label:has(input[type="file"]),
+      #modal-vehiculos input,
+      #modal-vehiculos select,
+      #modal-popup-eci input,
+      #modal-renovar-seguro input {
+        border: 1.5px solid #0f172a !important;
+      }
+
+      /* Título y descripción de etiquetas más grandes */
+      #modal-gasto [onclick*="seleccionarEtiquetaColor"] span {
+        font-size: 16px !important;
+      }
+      #modal-gasto [onclick*="seleccionarEtiquetaColor"] p {
+        font-size: 13px !important;
+      }
+
+      /* Espacio inferior en todas las secciones para que el botón '+' no tape el último registro */
+      #app-principal main {
+        padding-bottom: 88px !important;
+      }
     }
     .oculto { display: none !important; }
     @media print {
@@ -510,14 +549,7 @@
               <!-- Se rellena dinámicamente -->
             </div>
 
-            <!-- Espacio inferior en móvil para que el último concepto no quede tapado por el botón flotante -->
-            <div class="md:hidden h-20 bg-slate-200/80"></div>
-
-            <!-- Botón flotante '+' solo en móvil (margen inferior derecho) -->
-            <button type="button" id="btn-flotante-anadir-movil" onclick="abrirModalGasto()" title="Añadir gasto" class="md:hidden fixed bottom-5 right-5 z-30 w-14 h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-xl flex items-center justify-center text-xl transition-all duration-500 active:scale-95 opacity-100">
-              <i class="fa-solid fa-plus"></i>
-            </button>
-          </div>
+            </div>
         </section>
 
         <!-- VISTA: INGRESOS -->
@@ -1084,6 +1116,11 @@
         </section>
 
       </main>
+
+      <!-- Botón flotante '+' global solo en móvil (margen inferior derecho) para todas las secciones -->
+      <button type="button" id="btn-flotante-anadir-movil" onclick="abrirModalSegunSeccion()" title="Añadir" class="md:hidden fixed bottom-5 right-5 z-30 w-14 h-14 rounded-full bg-slate-900 hover:bg-slate-800 text-white shadow-xl flex items-center justify-center text-xl transition-all duration-500 active:scale-95 opacity-100">
+        <i class="fa-solid fa-plus"></i>
+      </button>
     </div>
   </div>
 
