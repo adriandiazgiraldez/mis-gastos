@@ -5922,12 +5922,16 @@
 
       if (idxAno === -1 || idxCant === -1) return;
 
+      const ahoraAnoNum = new Date().getFullYear();
+      const ahoraAno = ahoraAnoNum.toString();
+
+      // Filtrar únicamente los años hasta el año actual (excluyendo años futuros proyectados)
       const anosDisponibles = [...new Set(filasGlobales.map(f => (f[idxAno] || "").toString().trim()).filter(Boolean))]
+        .filter(a => parseInt(a, 10) <= ahoraAnoNum)
         .sort((a, b) => parseInt(b, 10) - parseInt(a, 10));
 
       if (anosDisponibles.length === 0) return;
 
-      const ahoraAno = new Date().getFullYear().toString();
       if (!anoSeleccionadoAnuales || !anosDisponibles.includes(anoSeleccionadoAnuales)) {
         anoSeleccionadoAnuales = anosDisponibles.includes(ahoraAno) ? ahoraAno : anosDisponibles[0];
       }
