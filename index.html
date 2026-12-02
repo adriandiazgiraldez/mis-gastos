@@ -119,11 +119,14 @@
         min-height: 46px !important;
       }
 
-      /* Interruptores tipo iOS más grandes en móvil */
+      /* Interruptores tipo iOS más grandes en todos los formularios en móvil */
       #modal-gasto .peer + div,
-      #modal-seguro .peer + div {
-        transform: scale(1.15);
+      #modal-seguro .peer + div,
+      #modal-calc-prestamo .peer + div,
+      #modal-detalle .peer + div {
+        transform: scale(1.4);
         transform-origin: left center;
+        margin-right: 18px !important;
       }
 
       /* Desplegables (dropdowns) de todas las secciones más grandes y cómodos para el dedo */
@@ -259,6 +262,7 @@
       #modal-popup-eci input,
       #modal-renovar-seguro input {
         border: 1.5px solid #0f172a !important;
+        background-color: #e2e8f0 !important;
       }
 
       /* Título y descripción de etiquetas más grandes */
@@ -1183,7 +1187,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Día previsto *</label>
-            <input type="number" id="form-dia" min="0" max="31" value="1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="form-dia" min="0" max="31" value="1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cantidad (€) *</label>
@@ -1250,7 +1254,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Año *</label>
-            <input type="number" id="form-ano" value="2026" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="form-ano" value="2026" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Periodicidad *</label>
@@ -1321,7 +1325,7 @@
             </div>
             <div id="campo-rec-cuotas" class="hidden">
               <label class="block text-[10px] font-semibold text-slate-500 mb-1">Total de cuotas</label>
-              <input type="number" id="form-total-cuotas" min="2" max="360" oninput="recalcularFinanciacionECI()" placeholder="Ej. 12, 24, 60..." class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-slate-400">
+              <input type="number" inputmode="numeric" pattern="[0-9]*" id="form-total-cuotas" min="2" max="360" oninput="recalcularFinanciacionECI()" placeholder="Ej. 12, 24, 60..." class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-slate-400">
             </div>
             <div id="campo-rec-fecha" class="grid grid-cols-2 gap-1.5">
               <div>
@@ -1334,7 +1338,7 @@
               </div>
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500 mb-1">Año fin</label>
-                <input type="number" id="form-rec-ano-fin" value="2027" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
+                <input type="number" inputmode="numeric" pattern="[0-9]*" id="form-rec-ano-fin" value="2027" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
               </div>
             </div>
           </div>
