@@ -467,7 +467,15 @@
       </header>
 
       <!-- Barra de estado / alertas -->
-      <div id="estado" class="mx-4 sm:mx-8 mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 text-xs font-medium hidden"></div>
+      <div id="estado" class="mx-4 sm:mx-8 mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 text-xs font-medium hidden">
+        <div class="flex items-center justify-between gap-3 mb-1.5">
+          <span id="estado-texto">Cargando datos desde Google Sheets...</span>
+          <span id="estado-porcentaje" class="font-bold tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-blue-200/70 rounded-full overflow-hidden">
+          <div id="estado-barra" class="h-full bg-blue-600 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+        </div>
+      </div>
 
       <!-- ÁREA DE VISTAS -->
       <main class="px-0 py-3 sm:p-8 flex-1 space-y-4 sm:space-y-6">
@@ -3435,11 +3443,32 @@
       actualizarResumen();
     }
 
+    let timerProgresoCarga = null;
+
+    function actualizarProgresoCarga(pct) {
+      const barra = document.getElementById("estado-barra");
+      const textoPct = document.getElementById("estado-porcentaje");
+      if (barra) barra.style.width = `${pct}%`;
+      if (textoPct) textoPct.textContent = `${Math.round(pct)}%`;
+    }
+
     async function cargarDatos(token, silencioso = false, nombreHoja = null) {
       const estadoDiv = document.getElementById("estado");
+      let progresoActual = 10;
+
       if (!silencioso) {
-        estadoDiv.classList.remove("hidden");
-        estadoDiv.textContent = "Cargando datos desde Google Sheets...";
+        estadoDiv.classList.remove("hidden", "bg-rose-50", "text-rose-700", "border-rose-200");
+        estadoDiv.classList.add("bg-blue-50", "text-blue-700", "border-blue-100");
+        const txtEl = document.getElementById("estado-texto");
+        if (txtEl) txtEl.textContent = "Cargando datos desde Google Sheets...";
+        actualizarProgresoCarga(progresoActual);
+        clearInterval(timerProgresoCarga);
+        timerProgresoCarga = setInterval(() => {
+          if (progresoActual < 90) {
+            progresoActual += Math.max(2, (90 - progresoActual) * 0.15);
+            actualizarProgresoCarga(progresoActual);
+          }
+        }, 180);
       }
 
       const hojaAConsultar = nombreHoja || hojaActual;
@@ -3453,10 +3482,25 @@
           throw new Error(json.message || "Acceso denegado o error en Apps Script");
         }
 
+        if (!silencioso) {
+          clearInterval(timerProgresoCarga);
+          actualizarProgresoCarga(100);
+        }
+
+        // Guardar siempre en caché en memoria
+        cacheHojasNube[hojaAConsultar] = {
+          headers: json.headers || [],
+          rows: json.rows || []
+        };
+
         document.getElementById("panel-login").classList.add("oculto");
         document.getElementById("app-principal").classList.remove("oculto");
         document.getElementById("info-usuario").textContent = json.user;
-        estadoDiv.classList.add("hidden");
+        if (!silencioso) {
+          setTimeout(() => estadoDiv.classList.add("hidden"), 200);
+        } else {
+          estadoDiv.classList.add("hidden");
+        }
 
         // Precargar en segundo plano las demás hojas para sincronizar empresas, webs y favicons
         if (!silencioso && hojaAConsultar === "MIS GASTOS") {
@@ -7037,32 +7081,40 @@
         document.getElementById("vista-en-construccion").classList.add("oculto");
         if (vistaAplazadosEl) vistaAplazadosEl.classList.remove("oculto");
         filtrarGastosAplazados();
-      } else if (id === "ingresos") {
+      } else if (["ingresos", "mantenimientos", "seguros", "combustible"].includes(id)) {
         document.getElementById("vista-gastos-mensuales").classList.add("oculto");
         document.getElementById("vista-en-construccion").classList.add("oculto");
-        if (vistaIngresosEl) vistaIngresosEl.classList.remove("oculto");
-        cargarDatos(tokenActual, false, nombreHojaSheet);
-      } else if (id === "mantenimientos") {
-        document.getElementById("vista-gastos-mensuales").classList.add("oculto");
-        document.getElementById("vista-en-construccion").classList.add("oculto");
-        if (vistaMantEl) vistaMantEl.classList.remove("oculto");
-        cargarDatos(tokenActual, false, nombreHojaSheet);
-      } else if (id === "seguros") {
-        document.getElementById("vista-gastos-mensuales").classList.add("oculto");
-        document.getElementById("vista-en-construccion").classList.add("oculto");
-        if (vistaSegEl) vistaSegEl.classList.remove("oculto");
-        cargarDatos(tokenActual, false, nombreHojaSheet);
-      } else if (id === "combustible") {
-        document.getElementById("vista-gastos-mensuales").classList.add("oculto");
-        document.getElementById("vista-en-construccion").classList.add("oculto");
-        if (vistaCombEl) vistaCombEl.classList.remove("oculto");
-        cargarDatos(tokenActual, false, nombreHojaSheet);
+        if (id === "ingresos" && vistaIngresosEl) vistaIngresosEl.classList.remove("oculto");
+        if (id === "mantenimientos" && vistaMantEl) vistaMantEl.classList.remove("oculto");
+        if (id === "seguros" && vistaSegEl) vistaSegEl.classList.remove("oculto");
+        if (id === "combustible" && vistaCombEl) vistaCombEl.classList.remove("oculto");
+
+        const cache = cacheHojasNube[nombreHojaSheet];
+        if (cache && cache.headers && cache.headers.length > 0) {
+          headersSeccionActual = cache.headers;
+          filasSeccionActual = cache.rows;
+          if (id === "combustible") renderizarDashboardCombustible();
+          else if (id === "mantenimientos") { poblarFiltrosMantenimientos(); filtrarDashboardMantenimientos(); }
+          else if (id === "seguros") { poblarFiltrosSeguros(); filtrarDashboardSeguros(); }
+          else if (id === "ingresos") { poblarSelectoresIngresos(); filtrarTablaIngresos(); }
+          cargarDatos(tokenActual, true, nombreHojaSheet);
+        } else {
+          cargarDatos(tokenActual, false, nombreHojaSheet);
+        }
       } else {
         document.getElementById("vista-gastos-mensuales").classList.add("oculto");
         document.getElementById("vista-en-construccion").classList.remove("oculto");
         const buscadorDin = document.getElementById("buscador-seccion-dinamica");
         if (buscadorDin) buscadorDin.value = "";
-        cargarDatos(tokenActual, false, nombreHojaSheet);
+        const cache = cacheHojasNube[nombreHojaSheet];
+        if (cache && cache.headers && cache.headers.length > 0) {
+          headersSeccionActual = cache.headers;
+          filasSeccionActual = cache.rows;
+          filtrarTablaDinamica();
+          cargarDatos(tokenActual, true, nombreHojaSheet);
+        } else {
+          cargarDatos(tokenActual, false, nombreHojaSheet);
+        }
       }
 
       if (window.innerWidth < 768) toggleSidebar();
@@ -8665,7 +8717,7 @@
     // Descarga silenciosa en segundo plano de las demás hojas para tener todas las empresas y URLs al instante
     async function precargarHojasParaSincronizacion(token) {
       if (!token) return;
-      const hojas = ["SEGUROS", "MANTENIMIENTOS", "MIS INGRESOS"];
+      const hojas = ["SEGUROS", "MANTENIMIENTOS", "MIS INGRESOS", "GASOLINA"];
       await Promise.all(hojas.map(async (nomHoja) => {
         try {
           const res = await fetch(`${API_URL}?token=${encodeURIComponent(token)}&hoja=${encodeURIComponent(nomHoja)}`);
