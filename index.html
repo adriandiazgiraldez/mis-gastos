@@ -1055,10 +1055,10 @@
               <span class="text-[10px] text-slate-400 block font-medium">Genera los registros automáticamente hacia el futuro</span>
             </div>
             <select id="form-rec-horizonte" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-indigo-600 focus:outline-none">
-              <option value="1">1 año vista</option>
+              <option value="1" selected>1 año vista</option>
               <option value="2">2 años vista</option>
               <option value="3">3 años vista</option>
-              <option value="5" selected>5 años vista</option>
+              <option value="5">5 años vista</option>
               <option value="10">10 años vista</option>
             </select>
           </div>
@@ -1093,23 +1093,15 @@
           </div>
         </div>
 
-        <!-- Fila 4: Web Favicon, URL Web y PDF + Captura -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">URL Favicon (opcional)</label>
-            <div class="relative">
-              <i class="fa-solid fa-globe absolute left-3 top-2.5 text-xs text-slate-400"></i>
-              <input type="text" id="form-url-icono" placeholder="" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
-            </div>
-            <p class="text-[10px] text-slate-400 mt-1"></p>
-          </div>
+        <!-- Fila 4: Página Web (URL) y Archivos Adjuntos (PDF + Captura) -->
+        <input type="hidden" id="form-url-icono" value="">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Página Web (URL)</label>
             <div class="relative">
               <i class="fa-solid fa-arrow-up-right-from-square absolute left-3 top-2.5 text-xs text-slate-400"></i>
               <input type="url" id="form-url-web" placeholder="https://..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
             </div>
-            <p class="text-[10px] text-slate-400 mt-1"></p>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -3202,6 +3194,11 @@
         document.getElementById("app-principal").classList.remove("oculto");
         document.getElementById("info-usuario").textContent = json.user;
         estadoDiv.classList.add("hidden");
+
+        // Precargar en segundo plano las demás hojas para sincronizar empresas, webs y favicons
+        if (!silencioso && hojaAConsultar === "MIS GASTOS") {
+          precargarHojasParaSincronizacion(token);
+        }
 
         if (hojaAConsultar === "MIS GASTOS") {
           const nuevasFilas = json.rows || [];
@@ -7969,18 +7966,67 @@
 
     // Modal Añadir Gasto
     function obtenerFaviconDeSheet(textoUpper) {
-      const idxConcepto = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
-      const idxEmpresa = headersGlobales.findIndex(h => h.toLowerCase().includes("empresa"));
-      const idxFav = headersGlobales.findIndex(h => h.toLowerCase().includes("favicon"));
-      if (idxFav === -1 || !textoUpper) return "";
-      const filaConFav = filasGlobales.find(f => {
-        const fav = (f[idxFav] || "").toString().trim();
-        if (!fav) return false;
-        const c = idxConcepto !== -1 ? (f[idxConcepto] || "").toString().trim().toUpperCase() : "";
-        const emp = idxEmpresa !== -1 ? (f[idxEmpresa] || "").toString().trim().toUpperCase() : "";
-        return c === textoUpper || emp === textoUpper;
-      });
-      return filaConFav ? filaConFav[idxFav].toString().trim() : "";
+      if (!textoUpper) return "";
+      const t = textoUpper.trim().toUpperCase();
+
+      cacheHojasNube["MIS GASTOS"] = { headers: headersGlobales, rows: filasGlobales };
+      if (hojaActual && hojaActual !== "MIS GASTOS") {
+        cacheHojasNube[hojaActual] = { headers: headersSeccionActual, rows: filasSeccionActual };
+      }
+
+      // 1. Buscar primero en las columnas 'Favicon' de todas las hojas de Google Sheets
+      for (const nomHoja in cacheHojasNube) {
+        const { headers, rows } = cacheHojasNube[nomHoja];
+        if (!headers || !rows || rows.length === 0) continue;
+
+        const idxFav = headers.findIndex(h => h.toLowerCase().includes("favicon"));
+        const idxEmp = headers.findIndex(h => h.toLowerCase().includes("empresa") || h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+        const idxCon = headers.findIndex(h => h.toLowerCase().includes("concepto") || h.toLowerCase().includes("tipo") || h.toLowerCase().includes("descrip"));
+
+        if (idxFav !== -1) {
+          const fila = rows.find(f => {
+            const fav = (f[idxFav] || "").toString().trim();
+            if (!fav) return false;
+            const emp = idxEmp !== -1 ? (f[idxEmp] || "").toString().trim().toUpperCase() : "";
+            const con = idxCon !== -1 ? (f[idxCon] || "").toString().trim().toUpperCase() : "";
+            return emp === t || con === t;
+          });
+          if (fila) {
+            let valFav = (fila[idxFav] || "").toString().trim();
+            if (!valFav.startsWith("url:") && valFav.includes(".")) valFav = "url:" + valFav;
+            return valFav;
+          }
+        }
+      }
+
+      // 2. Si no tenía en la columna Favicon, buscar si alguna hoja tiene la columna 'Web' para extraer su dominio
+      for (const nomHoja in cacheHojasNube) {
+        const { headers, rows } = cacheHojasNube[nomHoja];
+        if (!headers || !rows || rows.length === 0) continue;
+
+        const idxWeb = headers.findIndex(h => {
+          const k = h.toLowerCase().trim();
+          return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web") || k.includes("enlace");
+        });
+        const idxEmp = headers.findIndex(h => h.toLowerCase().includes("empresa") || h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+        const idxCon = headers.findIndex(h => h.toLowerCase().includes("concepto") || h.toLowerCase().includes("tipo") || h.toLowerCase().includes("descrip"));
+
+        if (idxWeb !== -1) {
+          const fila = rows.find(f => {
+            const w = (f[idxWeb] || "").toString().trim();
+            if (!w.startsWith("http")) return false;
+            const emp = idxEmp !== -1 ? (f[idxEmp] || "").toString().trim().toUpperCase() : "";
+            const con = idxCon !== -1 ? (f[idxCon] || "").toString().trim().toUpperCase() : "";
+            return emp === t || con === t;
+          });
+          if (fila) {
+            const dom = extraerDominioLimpio(fila[idxWeb]);
+            if (dom) return "url:" + dom;
+          }
+        }
+      }
+
+      return "";
     }
 
     function obtenerHtmlIconoConcepto(texto) {
@@ -8048,17 +8094,11 @@
     function seleccionarConceptoDropdown(valor) {
       document.getElementById("form-concepto").value = valor;
       document.getElementById("dropdown-conceptos").classList.add("hidden");
-      const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
-      const favGuardado = iconosGuardados[valor.toUpperCase()] || "";
-      const inputUrl = document.getElementById("form-url-icono");
-      if (inputUrl) {
-        inputUrl.value = favGuardado.startsWith("url:") ? favGuardado.slice(4) : "";
-      }
 
-      // Auto-completar URL Web directamente desde la hoja de cálculo
+      // Auto-completar URL Web concatenando con cualquier hoja
       const inputWeb = document.getElementById("form-url-web");
       if (inputWeb) {
-        const urlHoja = obtenerUrlWebDesdeSheet(valor, document.getElementById("form-empresa").value);
+        const urlHoja = obtenerUrlWebEmpresaGlobal(document.getElementById("form-empresa").value, valor);
         if (urlHoja) inputWeb.value = urlHoja;
       }
     }
@@ -8317,31 +8357,88 @@
       document.getElementById("modal-popup-eci").classList.add("hidden");
     }
 
-    function obtenerUrlWebDesdeSheet(nombreConcepto, nombreEmpresa) {
-      const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
-      const idxEmp = headersGlobales.findIndex(h => h.toLowerCase().includes("empresa"));
-      const idxWeb = headersGlobales.findIndex(h => {
-        const k = h.toLowerCase().trim();
-        return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web");
-      });
-      if (idxWeb === -1) return "";
+    function extraerDominioLimpio(url) {
+      if (!url) return "";
+      let u = url.trim();
+      if (!u.startsWith("http://") && !u.startsWith("https://")) {
+        u = "https://" + u;
+      }
+      try {
+        const host = new URL(u).hostname.toLowerCase();
+        return host.replace(/^www\./, "");
+      } catch (e) {
+        return u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].split("?")[0].toLowerCase();
+      }
+    }
 
-      const cBuscado = (nombreConcepto || "").trim().toUpperCase();
+    // Caché en memoria de todas las hojas de Google Sheets
+    let cacheHojasNube = {
+      "MIS GASTOS": { headers: [], rows: [] },
+      "SEGUROS": { headers: [], rows: [] },
+      "MANTENIMIENTOS": { headers: [], rows: [] },
+      "MIS INGRESOS": { headers: [], rows: [] }
+    };
+
+    // Descarga silenciosa en segundo plano de las demás hojas para tener todas las empresas y URLs al instante
+    async function precargarHojasParaSincronizacion(token) {
+      if (!token) return;
+      const hojas = ["SEGUROS", "MANTENIMIENTOS", "MIS INGRESOS"];
+      await Promise.all(hojas.map(async (nomHoja) => {
+        try {
+          const res = await fetch(`${API_URL}?token=${encodeURIComponent(token)}&hoja=${encodeURIComponent(nomHoja)}`);
+          const json = await res.json();
+          if (json.status === "ok") {
+            cacheHojasNube[nomHoja] = { headers: json.headers || [], rows: json.rows || [] };
+          }
+        } catch (e) {}
+      }));
+    }
+
+    // Busca la URL Web de una empresa consultando en tiempo real las 4 hojas de Google Sheets
+    function obtenerUrlWebEmpresaGlobal(nombreEmpresa, nombreConcepto) {
       const eBuscada = (nombreEmpresa || "").trim().toUpperCase();
+      const cBuscado = (nombreConcepto || "").trim().toUpperCase();
+      if (!eBuscada && !cBuscado) return "";
 
-      // 1. Buscar en la hoja por Empresa primero
-      if (eBuscada && idxEmp !== -1) {
-        const filaEmp = filasGlobales.find(f => (f[idxEmp] || "").toString().trim().toUpperCase() === eBuscada && (f[idxWeb] || "").toString().trim().startsWith("http"));
-        if (filaEmp) return (filaEmp[idxWeb] || "").toString().trim();
+      cacheHojasNube["MIS GASTOS"] = { headers: headersGlobales, rows: filasGlobales };
+      if (hojaActual && hojaActual !== "MIS GASTOS") {
+        cacheHojasNube[hojaActual] = { headers: headersSeccionActual, rows: filasSeccionActual };
       }
 
-      // 2. Si no tiene o no encuentra, buscar en la hoja por Concepto
-      if (cBuscado && idxCon !== -1) {
-        const filaCon = filasGlobales.find(f => (f[idxCon] || "").toString().trim().toUpperCase() === cBuscado && (f[idxWeb] || "").toString().trim().startsWith("http"));
-        if (filaCon) return (filaCon[idxWeb] || "").toString().trim();
+      for (const nomHoja in cacheHojasNube) {
+        const { headers, rows } = cacheHojasNube[nomHoja];
+        if (!headers || !rows || rows.length === 0) continue;
+
+        const idxEmp = headers.findIndex(h => h.toLowerCase().includes("empresa") || h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+        const idxCon = headers.findIndex(h => h.toLowerCase().includes("concepto") || h.toLowerCase().includes("tipo") || h.toLowerCase().includes("descrip"));
+        const idxWeb = headers.findIndex(h => {
+          const k = h.toLowerCase().trim();
+          return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web") || k.includes("enlace");
+        });
+
+        if (idxWeb !== -1) {
+          if (eBuscada && idxEmp !== -1) {
+            const fila = rows.find(f => (f[idxEmp] || "").toString().trim().toUpperCase() === eBuscada && (f[idxWeb] || "").toString().trim().startsWith("http"));
+            if (fila) return (fila[idxWeb] || "").toString().trim();
+          }
+          if (cBuscado && idxCon !== -1) {
+            const fila = rows.find(f => (f[idxCon] || "").toString().trim().toUpperCase() === cBuscado && (f[idxWeb] || "").toString().trim().startsWith("http"));
+            if (fila) return (fila[idxWeb] || "").toString().trim();
+          }
+        }
+      }
+
+      // Si no hay Web completa pero sí hay favicon registrado (ej. url:huelva.es), construir la URL base
+      const favExistente = obtenerFaviconDeSheet(eBuscada || cBuscado);
+      if (favExistente && favExistente.startsWith("url:")) {
+        return "https://www." + favExistente.slice(4);
       }
 
       return "";
+    }
+
+    function obtenerUrlWebDesdeSheet(nombreConcepto, nombreEmpresa) {
+      return obtenerUrlWebEmpresaGlobal(nombreEmpresa, nombreConcepto);
     }
 
     function seleccionarEmpresaDropdown(valor) {
@@ -8349,10 +8446,10 @@
       document.getElementById("dropdown-empresas").classList.add("hidden");
       aplicarReglaElCorteInglesSiProcede();
 
-      // Autocompletar URL consultando directamente la hoja de cálculo
+      // Autocompletar URL Web concatenando con cualquier hoja
       const inputWeb = document.getElementById("form-url-web");
-      if (inputWeb && !inputWeb.value.trim()) {
-        const urlHoja = obtenerUrlWebDesdeSheet(document.getElementById("form-concepto").value, valor);
+      if (inputWeb) {
+        const urlHoja = obtenerUrlWebEmpresaGlobal(valor, document.getElementById("form-concepto").value);
         if (urlHoja) inputWeb.value = urlHoja;
       }
     }
@@ -8601,20 +8698,20 @@
       btn.textContent = "Guardando...";
 
       const conceptoGuardar = document.getElementById("form-concepto").value.trim();
-      const urlRaw = (document.getElementById("form-url-icono").value || "").trim();
-      const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
-
-      let valorFavicon = "";
-      if (urlRaw) {
-        const dominioLimpio = urlRaw.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0];
-        valorFavicon = "url:" + dominioLimpio;
-        iconosGuardados[conceptoGuardar.toUpperCase()] = valorFavicon;
-      } else {
-        delete iconosGuardados[conceptoGuardar.toUpperCase()];
-      }
-      localStorage.setItem("mis_gastos_iconos", JSON.stringify(iconosGuardados));
-
+      const empresaGuardar = (document.getElementById("form-empresa")?.value || "").trim();
       const urlWebRaw = (document.getElementById("form-url-web")?.value || "").trim();
+
+      // Si se especificó una URL Web, extraer automáticamente su dominio para la columna Favicon de Google Sheets
+      let valorFavicon = "";
+      if (urlWebRaw) {
+        const dom = extraerDominioLimpio(urlWebRaw);
+        if (dom) {
+          valorFavicon = "url:" + dom;
+        }
+      } else {
+        // Si no se escribió una web nueva, reutilizar el favicon existente de la empresa en Google Sheets
+        valorFavicon = obtenerFaviconDeSheet(empresaGuardar || conceptoGuardar);
+      }
 
       const filePdf = document.getElementById("form-file-pdf").files[0];
       const fileImg = document.getElementById("form-file-img").files[0];
