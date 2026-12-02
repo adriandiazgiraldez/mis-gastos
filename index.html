@@ -7365,7 +7365,10 @@
 
     function abrirVisorAdjunto(urlDrive, titulo, tipo) {
       const fileId = extraerFileIdDrive(urlDrive);
-      adjuntoVisorActual = { url: urlDrive, titulo: titulo, fileId: fileId, tipo: tipo };
+      adjuntoVisorActual = { url: urlDrive, titulo: titulo, fileId: fileId, tipo: tipo, promesaArchivo: null };
+      if (fileId && typeof tokenActual !== "undefined" && tokenActual) {
+        adjuntoVisorActual.promesaArchivo = obtenerArchivoBinarioVisor(fileId, titulo, tipo);
+      }
 
       const modal = document.getElementById("modal-visor");
       const iframe = document.getElementById("visor-iframe");
@@ -7451,104 +7454,102 @@
       }
     }
 
-    function obtenerUrlDescargaDirectaGoogleDrive(fileId, urlOriginal) {
-      if (fileId) {
-        // Endpoint oficial de streaming binario de Google Drive que fuerza la descarga del PDF y no la página HTML
-        return `https://drive.usercontent.google.com/download?id=${fileId}&export=download&authuser=0`;
+    async function obtenerArchivoBinarioVisor(fileId, titulo, tipo) {
+      if (!fileId || typeof tokenActual === "undefined" || !tokenActual) return null;
+      const ext = tipo === "imagen" ? ".jpg" : ".pdf";
+      const mimePorDefecto = tipo === "imagen" ? "image/jpeg" : "application/pdf";
+      const baseNombre = (titulo || "documento").replace(/[\s\/\\:]+/g, "_").replace(/\.pdf$/i, "").replace(/\.html$/i, "");
+
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&action=get_file_base64&id=${encodeURIComponent(fileId)}`);
+        const json = await res.json();
+        if (json.status !== "ok" || !json.base64) return null;
+
+        const mime = json.mimeType || mimePorDefecto;
+        let nombreFinal = (json.name || (baseNombre + ext)).replace(/[\s\/\\:]+/g, "_");
+        if (!nombreFinal.toLowerCase().endsWith(ext) && mime === "application/pdf" && !nombreFinal.toLowerCase().endsWith(".pdf")) {
+          nombreFinal += ".pdf";
+        }
+
+        const binStr = atob(json.base64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+
+        const blob = new Blob([bytes], { type: mime });
+        const file = new File([blob], nombreFinal, { type: mime });
+        return { blob, file, nombreFinal, mime };
+      } catch (e) {
+        return null;
       }
-      return urlOriginal;
     }
 
     async function descargarDocumentoVisor() {
       const { url, titulo, fileId, tipo } = adjuntoVisorActual;
       if (!url && !fileId) return;
 
-      const ext = tipo === "imagen" ? ".jpg" : ".pdf";
-      const baseNombre = (titulo || "documento").replace(/[\s\/\\:]+/g, "_").replace(/\.pdf$/i, "").replace(/\.html$/i, "");
-      const nombreLimpio = baseNombre + ext;
+      const btnIcono = document.querySelector('#modal-visor button[onclick="descargarDocumentoVisor()"] i');
+      const claseOriginal = btnIcono ? btnIcono.className : "";
+      if (btnIcono) btnIcono.className = "fa-solid fa-spinner fa-spin text-sm sm:text-base";
 
-      // 1. En iPhone/iPad abrimos directamente el stream de descarga nativo de Google Drive
-      // Esto evita que Safari descargue el HTML intermedio y fuerza el cuadro oficial de descarga de iOS
-      const urlDirecta = fileId 
-        ? `https://drive.usercontent.google.com/download?id=${fileId}&export=download&authuser=0`
-        : url;
+      try {
+        if (!adjuntoVisorActual.promesaArchivo && fileId) {
+          adjuntoVisorActual.promesaArchivo = obtenerArchivoBinarioVisor(fileId, titulo, tipo);
+        }
+        const datos = adjuntoVisorActual.promesaArchivo ? await adjuntoVisorActual.promesaArchivo : null;
 
-      // Creamos un ancla transparente con atributo download
-      const a = document.createElement("a");
-      a.href = urlDirecta;
-      a.download = nombreLimpio;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        document.body.removeChild(a);
-      }, 500);
+        if (datos && datos.blob) {
+          const blobUrl = URL.createObjectURL(datos.blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = datos.nombreFinal;
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(blobUrl);
+          }, 2500);
+          return;
+        }
+
+        alert("No se pudo obtener el PDF binario. Verifica que Apps Script tenga la acción 'get_file_base64'.");
+      } finally {
+        if (btnIcono) btnIcono.className = claseOriginal;
+      }
     }
 
     async function compartirDocumentoVisor() {
       const { url, titulo, fileId, tipo } = adjuntoVisorActual;
       if (!url && !fileId) return;
 
-      const ext = tipo === "imagen" ? ".jpg" : ".pdf";
-      const baseNombre = (titulo || "documento").replace(/[\s\/\\:]+/g, "_").replace(/\.pdf$/i, "").replace(/\.html$/i, "");
-      const nombreArchivo = baseNombre + ext;
-      const mime = tipo === "imagen" ? "image/jpeg" : "application/pdf";
+      const btnIcono = document.querySelector('#modal-visor button[onclick="compartirDocumentoVisor()"] i');
+      const claseOriginal = btnIcono ? btnIcono.className : "";
+      if (btnIcono) btnIcono.className = "fa-solid fa-spinner fa-spin text-base sm:text-lg";
 
-      const urlDirecta = fileId 
-        ? `https://drive.usercontent.google.com/download?id=${fileId}&export=download&authuser=0`
-        : url;
-
-      // Intentamos obtener el PDF real como Blob binario comprobando que no sea una página HTML
-      let archivoCompartir = null;
       try {
-        const respuesta = await fetch(urlDirecta);
-        if (respuesta.ok) {
-          const contentType = respuesta.headers.get("content-type") || "";
-          // Comprobamos que sea realmente un PDF o imagen y no la página HTML de aviso de Drive
-          if (!contentType.includes("text/html")) {
-            const blobData = await respuesta.blob();
-            if (blobData.size > 2000) { // Si es un PDF real pesa más de unos pocos bytes
-              archivoCompartir = new File([blobData], nombreArchivo, { type: mime });
-            }
-          }
+        if (!adjuntoVisorActual.promesaArchivo && fileId) {
+          adjuntoVisorActual.promesaArchivo = obtenerArchivoBinarioVisor(fileId, titulo, tipo);
         }
-      } catch (err) {
-        archivoCompartir = null;
-      }
+        const datos = adjuntoVisorActual.promesaArchivo ? await adjuntoVisorActual.promesaArchivo : null;
 
-      // 1. Si logramos tener el fichero PDF real y el dispositivo soporta compartir archivos físicos
-      if (archivoCompartir && navigator.canShare && navigator.canShare({ files: [archivoCompartir] })) {
-        try {
+        if (datos && datos.file && navigator.canShare && navigator.canShare({ files: [datos.file] })) {
           await navigator.share({
-            files: [archivoCompartir],
-            title: titulo
+            files: [datos.file],
+            title: datos.nombreFinal
           });
           return;
-        } catch (e) {
-          if (e.name === "AbortError") return;
         }
-      }
 
-      // 2. Si es iPhone y no permite compartir el blob binario de Drive por política CORS,
-      // abrimos la vista limpia del PDF directamente en Safari para que desde ahí el usuario pulse 'Compartir en WhatsApp'
-      const urlVisorLimpio = fileId 
-        ? `https://drive.google.com/file/d/${fileId}/view`
-        : url;
-
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: titulo,
-            url: urlVisorLimpio
-          });
-          return;
-        } catch (e) {
-          if (e.name === "AbortError") return;
+        alert("No se pudo preparar el archivo PDF para compartir en este dispositivo.");
+      } catch (e) {
+        if (e.name !== "AbortError") {
+          alert("Error al compartir el documento: " + e.message);
         }
+      } finally {
+        if (btnIcono) btnIcono.className = claseOriginal;
       }
-
-      window.open(urlVisorLimpio, "_blank");
     }
 
     function editarDesdeDetalle(fila, id) {
