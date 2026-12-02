@@ -21,10 +21,187 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    /* Evita el zoom in nativo de Safari iOS al enfocar campos numéricos */
-    @media screen and (max-width: 768px) {
-      input[type="number"], input[inputmode] {
+    /* Mejora de formularios a pantalla completa y tamaño táctil cómodo en móvil */
+    @media screen and (max-width: 767px) {
+      /* Modales de formulario a pantalla completa en móvil */
+      #modal-gasto,
+      #modal-combustible,
+      #modal-mantenimiento,
+      #modal-seguro,
+      #modal-ingreso,
+      #modal-vehiculos {
+        padding: 0 !important;
+      }
+
+      #modal-gasto > div,
+      #modal-combustible > div,
+      #modal-mantenimiento > div,
+      #modal-seguro > div,
+      #modal-ingreso > div,
+      #modal-vehiculos > div {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+        border: none !important;
+      }
+
+      /* Cabecera y pie de los formularios más amplios */
+      #modal-gasto > div > div:first-child,
+      #modal-combustible > div > div:first-child,
+      #modal-mantenimiento > div > div:first-child,
+      #modal-seguro > div > div:first-child,
+      #modal-ingreso > div > div:first-child,
+      #modal-vehiculos > div > div:first-child {
+        padding: 16px 20px !important;
+      }
+
+      #modal-gasto h3,
+      #modal-combustible h3,
+      #modal-mantenimiento h3,
+      #modal-seguro h3,
+      #modal-ingreso h3,
+      #modal-vehiculos h3 {
+        font-size: 17px !important;
+      }
+
+      /* Campos de texto, selectores y áreas de texto grandes y legibles (16px evita zoom en iOS) */
+      #modal-gasto input:not([type="checkbox"]):not([type="radio"]),
+      #modal-gasto select,
+      #modal-gasto textarea,
+      #modal-combustible input:not([type="checkbox"]):not([type="radio"]),
+      #modal-combustible select,
+      #modal-mantenimiento input:not([type="checkbox"]):not([type="radio"]),
+      #modal-mantenimiento select,
+      #modal-mantenimiento textarea,
+      #modal-seguro input:not([type="checkbox"]):not([type="radio"]),
+      #modal-seguro select,
+      #modal-seguro textarea,
+      #modal-ingreso input:not([type="checkbox"]):not([type="radio"]),
+      #modal-ingreso select,
+      #modal-ingreso textarea,
+      #modal-popup-eci input,
+      #modal-renovar-seguro input,
+      #modal-vehiculos input,
+      #modal-vehiculos select {
         font-size: 16px !important;
+        min-height: 46px !important;
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+      }
+
+      /* Etiquetas (labels) más claras */
+      #modal-gasto form label,
+      #modal-combustible form label,
+      #modal-mantenimiento form label,
+      #modal-seguro form label,
+      #modal-ingreso form label,
+      #modal-popup-eci label,
+      #modal-renovar-seguro label {
+        font-size: 13px !important;
+        margin-bottom: 6px !important;
+      }
+
+      /* Botones de acción (Cancelar / Guardar / Eliminar) más cómodos para el dedo */
+      #modal-gasto form button[type="submit"],
+      #modal-gasto form button[onclick*="cerrarModal"],
+      #modal-combustible form button[type="submit"],
+      #modal-combustible form button[onclick*="cerrarModal"],
+      #modal-mantenimiento form button[type="submit"],
+      #modal-mantenimiento form button[onclick*="cerrarModal"],
+      #modal-seguro form button[type="submit"],
+      #modal-seguro form button[onclick*="cerrarModal"],
+      #modal-ingreso form button[type="submit"],
+      #modal-ingreso form button[onclick*="cerrarModal"] {
+        font-size: 15px !important;
+        padding: 12px 20px !important;
+        min-height: 46px !important;
+      }
+
+      /* Interruptores tipo iOS más grandes en móvil */
+      #modal-gasto .peer + div,
+      #modal-seguro .peer + div {
+        transform: scale(1.15);
+        transform-origin: left center;
+      }
+
+      /* Desplegables (dropdowns) de todas las secciones más grandes y cómodos para el dedo */
+      #dropdown-conceptos,
+      #dropdown-categorias,
+      #dropdown-empresas,
+      #dropdown-mant-empresas,
+      #dropdown-seg-companias,
+      #dropdown-seg-entidades,
+      #dropdown-ing-tipos,
+      #dropdown-ing-empresas,
+      #lista-opciones-filtro-concepto,
+      #lista-opciones-filtro-empresa,
+      #lista-opciones-filtro-categoria {
+        max-height: 55vh !important;
+      }
+
+      #dropdown-conceptos button,
+      #dropdown-categorias button,
+      #dropdown-empresas button,
+      #dropdown-mant-empresas button,
+      #dropdown-seg-companias button,
+      #dropdown-seg-entidades button,
+      #dropdown-ing-tipos button,
+      #dropdown-ing-empresas button,
+      #lista-opciones-filtro-concepto button,
+      #lista-opciones-filtro-empresa button,
+      #lista-opciones-filtro-categoria button {
+        padding: 14px 16px !important;
+        min-height: 52px !important;
+        font-size: 16px !important;
+        gap: 12px !important;
+      }
+
+      #dropdown-conceptos button span,
+      #dropdown-categorias button span,
+      #dropdown-empresas button span,
+      #dropdown-mant-empresas button span,
+      #dropdown-seg-companias button span,
+      #dropdown-seg-entidades button span,
+      #dropdown-ing-tipos button span,
+      #dropdown-ing-empresas button span,
+      #lista-opciones-filtro-concepto button span,
+      #lista-opciones-filtro-empresa button span,
+      #lista-opciones-filtro-categoria button span {
+        font-size: 16px !important;
+        line-height: 1.35 !important;
+      }
+
+      #dropdown-conceptos button img,
+      #dropdown-categorias button img,
+      #dropdown-empresas button img,
+      #dropdown-mant-empresas button img,
+      #dropdown-seg-companias button img,
+      #dropdown-seg-entidades button img,
+      #dropdown-ing-tipos button img,
+      #dropdown-ing-empresas button img,
+      #lista-opciones-filtro-concepto button img,
+      #lista-opciones-filtro-empresa button img,
+      #lista-opciones-filtro-categoria button img {
+        width: 24px !important;
+        height: 24px !important;
+      }
+
+      #dropdown-conceptos button i,
+      #dropdown-categorias button i,
+      #dropdown-empresas button i,
+      #dropdown-mant-empresas button i,
+      #dropdown-seg-companias button i,
+      #dropdown-seg-entidades button i,
+      #dropdown-ing-tipos button i,
+      #dropdown-ing-empresas button i,
+      #lista-opciones-filtro-concepto button i,
+      #lista-opciones-filtro-empresa button i,
+      #lista-opciones-filtro-categoria button i {
+        font-size: 18px !important;
+        width: 24px !important;
+        text-align: center !important;
       }
     }
     .oculto { display: none !important; }
