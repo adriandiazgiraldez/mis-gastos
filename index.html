@@ -286,13 +286,20 @@
               </div>
             </div>
 
-            <div class="py-2 px-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-center gap-3">
-              <button type="button" onclick="navegarMesAnterior()" title="Mes anterior (←)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
-                <i class="fa-solid fa-chevron-left text-xs font-bold"></i>
-              </button>
-              <div id="titulo-mes-ano-actual" class="text-xs font-bold uppercase tracking-wider text-slate-700 select-none"></div>
-              <button type="button" onclick="navegarMesSiguiente()" title="Mes siguiente (→)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
-                <i class="fa-solid fa-chevron-right text-xs font-bold"></i>
+            <div class="py-2 px-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between sm:justify-center relative gap-3">
+              <div class="flex items-center justify-center gap-3 mx-auto">
+                <button type="button" onclick="navegarMesAnterior()" title="Mes anterior (←)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
+                  <i class="fa-solid fa-chevron-left text-xs font-bold"></i>
+                </button>
+                <div id="titulo-mes-ano-actual" class="text-xs font-bold uppercase tracking-wider text-slate-700 select-none"></div>
+                <button type="button" onclick="navegarMesSiguiente()" title="Mes siguiente (→)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
+                  <i class="fa-solid fa-chevron-right text-xs font-bold"></i>
+                </button>
+              </div>
+              <!-- Botón Orden Cronológico (Más reciente / Más antigua) -->
+              <button type="button" id="btn-orden-gastos" onclick="conmutarOrdenGastos()" title="Cambiar orden: más reciente / más antigua" class="sm:absolute sm:right-4 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition active:scale-95">
+                <i id="icono-orden-gastos" class="fa-solid fa-arrow-down-wide-short text-indigo-600 text-[11px]"></i>
+                <span id="texto-orden-gastos" class="hidden sm:inline text-[11px]">Más recientes</span>
               </button>
             </div>
 
@@ -2599,6 +2606,22 @@
     let headersGlobales = [];
     let filasGlobales = [];
     let diaSeleccionado = null;
+    let ordenGastosDescendente = true; // true = más recientes primero, false = más antiguas primero
+
+    function conmutarOrdenGastos() {
+      ordenGastosDescendente = !ordenGastosDescendente;
+      const icono = document.getElementById("icono-orden-gastos");
+      const texto = document.getElementById("texto-orden-gastos");
+      if (icono) {
+        icono.className = ordenGastosDescendente 
+          ? "fa-solid fa-arrow-down-wide-short text-indigo-600 text-[11px]" 
+          : "fa-solid fa-arrow-up-wide-short text-indigo-600 text-[11px]";
+      }
+      if (texto) {
+        texto.textContent = ordenGastosDescendente ? "Más recientes" : "Más antiguas";
+      }
+      filtrarTabla();
+    }
     const MESES_LISTA = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
 
     let temporizadorPopupAviso = null;
@@ -3567,42 +3590,35 @@
           mapaPorFecha[clave].filas.push(fila);
         });
 
-        // Años en orden descendente (2026, 2025...) y fechas dentro de cada año en orden ascendente
+        // BBVA y El Corte Inglés (cierre mes anterior) van siempre arriba del todo
+        const esCierreAnterior = (clave) => {
+          const grupo = mapaPorFecha[clave];
+          if (!grupo || !grupo.filas) return false;
+          return grupo.filas.some(f => {
+            const con = idxConcepto !== -1 ? (f[idxConcepto] || "").toString().trim().toUpperCase() : "";
+            const emp = idxEmpresa !== -1 ? (f[idxEmpresa] || "").toString().trim().toUpperCase() : "";
+            return con.includes("CORTE ING") || emp.includes("CORTE ING") || con.includes("ECI") || emp.includes("ECI") || con.includes("BBVA") || emp.includes("BBVA");
+          });
+        };
+
         fechasOrdenadas.sort((a, b) => {
-          const anoA = a.slice(0, 4);
-          const anoB = b.slice(0, 4);
-          if (anoA !== anoB) {
-            return anoB.localeCompare(anoA);
-          }
-          return a.localeCompare(b);
+          const esCierreA = esCierreAnterior(a);
+          const esCierreB = esCierreAnterior(b);
+
+          // Si uno es de cierre anterior (BBVA / ECI) y el otro no, el de cierre siempre va primero (arriba)
+          if (esCierreA && !esCierreB) return -1;
+          if (!esCierreA && esCierreB) return 1;
+
+          // Si ambos son del mismo tipo, se ordenan cronológicamente
+          return ordenGastosDescendente ? a.localeCompare(b) : b.localeCompare(a);
         });
 
         let lineaHoyPuesta = false;
-        let ultimoMesMostrado = null;
 
         fechasOrdenadas.forEach((claveFecha, idxClave) => {
           const grupoDia = mapaPorFecha[claveFecha];
           const peso = pesoDia(grupoDia.dia);
           const fechaTitulo = formatearFechaCabecera(grupoDia.dia, grupoDia.mesTexto, grupoDia.ano);
-
-          // Separador centrado con el Mes cada vez que cambia el mes
-          const mesActualFila = grupoDia.mesTexto ? grupoDia.mesTexto.toString().trim() : "";
-          const claveMesAno = `${mesActualFila}-${grupoDia.ano || ""}`;
-
-          if (mesActualFila && claveMesAno !== ultimoMesMostrado) {
-            ultimoMesMostrado = claveMesAno;
-            bloque += `
-              <div class="flex items-center justify-center my-4 select-none">
-                <div class="flex items-center gap-3 w-full max-w-xs justify-center">
-                  <div class="h-px bg-slate-300 flex-1"></div>
-                  <span class="px-3.5 py-1 text-xs font-black text-slate-700 bg-slate-200/90 border border-slate-300 rounded-full shadow-2xs tracking-wider">
-                    ${mesActualFila}
-                  </span>
-                  <div class="h-px bg-slate-300 flex-1"></div>
-                </div>
-              </div>
-            `;
-          }
 
           // Línea temporal "HOY" en recibos no pagados (solo en el mes actual)
           if (!esPagados && esMesYAnioActual && !lineaHoyPuesta && peso >= diaHoyNumero) {
