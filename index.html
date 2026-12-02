@@ -7994,6 +7994,7 @@
           if (fila) {
             let valFav = (fila[idxFav] || "").toString().trim();
             if (!valFav.startsWith("url:") && valFav.includes(".")) valFav = "url:" + valFav;
+            if (valFav === "url:itvcita.com") valFav = "url:veiasa.es";
             return valFav;
           }
         }
@@ -8020,7 +8021,8 @@
             return emp === t || con === t;
           });
           if (fila) {
-            const dom = extraerDominioLimpio(fila[idxWeb]);
+            let dom = extraerDominioLimpio(fila[idxWeb]);
+            if (dom === "itvcita.com") dom = "veiasa.es";
             if (dom) return "url:" + dom;
           }
         }
@@ -11760,13 +11762,20 @@ const MAPA_COLORES_TIPO_INGRESO = {
           (f[idxComp] || "").toString().trim().toUpperCase() === cUpper &&
           (f[idxFav] || "").toString().trim() !== ""
         );
-        if (fila) return fila[idxFav].toString().trim();
+        if (fila) {
+          let fav = fila[idxFav].toString().trim();
+          if (fav === "url:itvcita.com") fav = "url:veiasa.es";
+          return fav;
+        }
       }
       const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
       return obtenerFaviconDeSheet(cUpper) || iconosGuardados[cUpper] || "";
     }
 
     function obtenerIconoHtmlCompaniaSeguro(nombreComp) {
+      if ((nombreComp || "").toUpperCase().includes("ITV")) {
+        return `<span class="w-4 h-4 rounded-xs bg-amber-100 text-amber-800 border border-amber-300 text-[7px] font-black flex items-center justify-center shrink-0">ITV</span>`;
+      }
       const fav = obtenerFaviconCompaniaSeguro(nombreComp);
       if (fav && fav.startsWith("url:")) {
         const dom = fav.slice(4);
