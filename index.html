@@ -827,8 +827,8 @@
   </div>
 
   <!-- ==================== MODAL AÑADIR / EDITAR GASTO ==================== -->
-  <div id="modal-gasto" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 overscroll-none">
-    <div class="bg-white border border-slate-200 w-full max-w-2xl max-h-[90dvh] rounded-3xl shadow-xl overflow-hidden flex flex-col relative">
+  <div id="modal-gasto" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 overscroll-none overflow-x-hidden">
+    <div class="bg-white border border-slate-200 w-full max-w-2xl max-w-[calc(100vw-1.5rem)] max-h-[90dvh] rounded-3xl shadow-xl overflow-x-hidden overflow-y-hidden flex flex-col relative">
       <div class="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
         <h3 id="modal-gasto-titulo" class="text-sm font-bold text-slate-900">Añadir Gasto</h3>
         <input type="hidden" id="form-id" value="">
@@ -837,7 +837,7 @@
         </button>
       </div>
 
-      <form onsubmit="guardarGasto(event)" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto overflow-x-hidden flex-1 touch-pan-y overscroll-contain">
+      <form onsubmit="guardarGasto(event)" style="touch-action: pan-y; -webkit-overflow-scrolling: touch;" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto overflow-x-hidden max-w-full flex-1">
         <!-- Fila 1: Concepto, Categoría y Empresa -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="relative">
@@ -1148,7 +1148,7 @@
       <div class="p-5 space-y-3.5 text-xs">
         <div>
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nº de plazos o cuotas *</label>
-          <input type="number" id="popup-eci-cuotas" min="1" max="96" value="3" inputmode="numeric" pattern="[0-9]*" oninput="calcularCuotasPopupECI()" placeholder="1 para pago único, o 3, 6, 12..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white">
+          <input type="tel" id="popup-eci-cuotas" value="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" oninput="this.value = this.value.replace(/[^0-9]/g, ''); calcularCuotasPopupECI();" placeholder="1 para pago único, o 3, 6, 12..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white">
           <span class="text-[10px] text-slate-400 mt-0.5 block">Pon 1 si es pago único sin fraccionar.</span>
         </div>
 
@@ -7451,106 +7451,104 @@
       }
     }
 
-    async function obtenerBlobAdjuntoVisor() {
-      const fId = adjuntoVisorActual.fileId;
-      if (fId && tokenActual) {
-        try {
-          const resp = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&action=get_file_blob&fileId=${encodeURIComponent(fId)}`);
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data && data.base64) {
-              const byteCharacters = atob(data.base64);
-              const byteNumbers = new Array(byteCharacters.length);
-              for (let i = 0; i < byteCharacters.length; i++) {
-                byteNumbers[i] = byteCharacters.charCodeAt(i);
-              }
-              const byteArray = new Uint8Array(byteNumbers);
-              return new Blob([byteArray], { type: data.mimeType || "application/pdf" });
-            }
-          }
-        } catch (e) {}
+    function obtenerUrlDescargaDirectaGoogleDrive(fileId, urlOriginal) {
+      if (fileId) {
+        // Endpoint oficial de streaming binario de Google Drive que fuerza la descarga del PDF y no la página HTML
+        return `https://drive.usercontent.google.com/download?id=${fileId}&export=download&authuser=0`;
       }
-
-      // Intento directo con el enlace estándar
-      const url = adjuntoVisorActual.url;
-      try {
-        const directResp = await fetch(url);
-        if (directResp.ok) return await directResp.blob();
-      } catch (e) {}
-
-      return null;
+      return urlOriginal;
     }
 
     async function descargarDocumentoVisor() {
       const { url, titulo, fileId, tipo } = adjuntoVisorActual;
-      if (!url) return;
+      if (!url && !fileId) return;
 
-      const nombreLimpio = ((titulo || "documento").replace(/[\s\/\\:]+/g, "_")) + (tipo === "imagen" ? ".jpg" : ".pdf");
+      const ext = tipo === "imagen" ? ".jpg" : ".pdf";
+      const baseNombre = (titulo || "documento").replace(/[\s\/\\:]+/g, "_").replace(/\.pdf$/i, "").replace(/\.html$/i, "");
+      const nombreLimpio = baseNombre + ext;
 
-      try {
-        const blob = await obtenerBlobAdjuntoVisor();
-        if (blob) {
-          const blobUrl = URL.createObjectURL(blob);
-          const enlace = document.createElement("a");
-          enlace.href = blobUrl;
-          enlace.download = nombreLimpio;
-          document.body.appendChild(enlace);
-          enlace.click();
-          document.body.removeChild(enlace);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-          return;
-        }
-      } catch (err) {}
-
-      // Respaldo para iOS Safari si falla la descarga blob
-      let urlDirecta = fileId
-        ? `https://drive.google.com/uc?export=download&id=${fileId}`
+      // 1. En iPhone/iPad abrimos directamente el stream de descarga nativo de Google Drive
+      // Esto evita que Safari descargue el HTML intermedio y fuerza el cuadro oficial de descarga de iOS
+      const urlDirecta = fileId 
+        ? `https://drive.usercontent.google.com/download?id=${fileId}&export=download&authuser=0`
         : url;
-      window.open(urlDirecta, "_blank");
+
+      // Creamos un ancla transparente con atributo download
+      const a = document.createElement("a");
+      a.href = urlDirecta;
+      a.download = nombreLimpio;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+      }, 500);
     }
 
     async function compartirDocumentoVisor() {
-      const { url, titulo, tipo } = adjuntoVisorActual;
-      if (!url) return;
+      const { url, titulo, fileId, tipo } = adjuntoVisorActual;
+      if (!url && !fileId) return;
 
-      const nombreLimpio = ((titulo || "documento").replace(/[\s\/\\:]+/g, "_")) + (tipo === "imagen" ? ".jpg" : ".pdf");
+      const ext = tipo === "imagen" ? ".jpg" : ".pdf";
+      const baseNombre = (titulo || "documento").replace(/[\s\/\\:]+/g, "_").replace(/\.pdf$/i, "").replace(/\.html$/i, "");
+      const nombreArchivo = baseNombre + ext;
       const mime = tipo === "imagen" ? "image/jpeg" : "application/pdf";
 
+      const urlDirecta = fileId 
+        ? `https://drive.usercontent.google.com/download?id=${fileId}&export=download&authuser=0`
+        : url;
+
+      // Intentamos obtener el PDF real como Blob binario comprobando que no sea una página HTML
+      let archivoCompartir = null;
       try {
-        // Enviar el archivo binario nativo por WhatsApp, Mail o Archivos
-        if (navigator.canShare) {
-          const blob = await obtenerBlobAdjuntoVisor();
-          if (blob) {
-            const archivoFisico = new File([blob], nombreLimpio, { type: mime });
-            if (navigator.canShare({ files: [archivoFisico] })) {
-              await navigator.share({
-                files: [archivoFisico],
-                title: titulo
-              });
-              return;
+        const respuesta = await fetch(urlDirecta);
+        if (respuesta.ok) {
+          const contentType = respuesta.headers.get("content-type") || "";
+          // Comprobamos que sea realmente un PDF o imagen y no la página HTML de aviso de Drive
+          if (!contentType.includes("text/html")) {
+            const blobData = await respuesta.blob();
+            if (blobData.size > 2000) { // Si es un PDF real pesa más de unos pocos bytes
+              archivoCompartir = new File([blobData], nombreArchivo, { type: mime });
             }
           }
         }
+      } catch (err) {
+        archivoCompartir = null;
+      }
 
-        // Respaldo si el navegador no permite compartir archivos directamente
-        if (navigator.share) {
+      // 1. Si logramos tener el fichero PDF real y el dispositivo soporta compartir archivos físicos
+      if (archivoCompartir && navigator.canShare && navigator.canShare({ files: [archivoCompartir] })) {
+        try {
           await navigator.share({
-            title: titulo,
-            url: url
+            files: [archivoCompartir],
+            title: titulo
           });
           return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
         }
-      } catch (err) {
-        if (err.name === "AbortError") return;
       }
 
-      // Si no hay soporte navigator.share, copiar enlace al portapapeles
-      try {
-        await navigator.clipboard.writeText(url);
-        alert("Enlace copiado al portapapeles.");
-      } catch (e) {
-        window.open(url, "_blank");
+      // 2. Si es iPhone y no permite compartir el blob binario de Drive por política CORS,
+      // abrimos la vista limpia del PDF directamente en Safari para que desde ahí el usuario pulse 'Compartir en WhatsApp'
+      const urlVisorLimpio = fileId 
+        ? `https://drive.google.com/file/d/${fileId}/view`
+        : url;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: titulo,
+            url: urlVisorLimpio
+          });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
       }
+
+      window.open(urlVisorLimpio, "_blank");
     }
 
     function editarDesdeDetalle(fila, id) {
