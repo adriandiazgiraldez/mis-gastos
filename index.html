@@ -1971,8 +1971,10 @@
           </button>
         </div>
       </div>
-      <div class="flex-1 bg-slate-100 flex items-center justify-center overflow-hidden relative">
-        <iframe id="visor-iframe" src="" class="w-full h-full border-0"></iframe>
+      <div id="visor-touch-container" class="flex-1 bg-slate-100 flex items-center justify-center overflow-hidden relative touch-none select-none">
+        <div id="visor-zoom-wrapper" class="w-full h-full origin-center flex items-center justify-center transition-transform duration-75 ease-out">
+          <iframe id="visor-iframe" src="" class="w-full h-full border-0 pointer-events-auto"></iframe>
+        </div>
       </div>
     </div>
   </div>
@@ -7277,10 +7279,94 @@
       }
     }
 
-    let adjuntoVisorActual = { url: "", titulo: "" };
+    let adjuntoVisorActual = { url: "", titulo: "", fileId: "", tipo: "" };
+
+    // Control de zoom y paneo táctil para iPhone / iPad
+    let zoomNivel = 1;
+    let zoomPosX = 0;
+    let zoomPosY = 0;
+    let pinchDistInicial = 0;
+    let pinchZoomInicial = 1;
+    let pinchPanIniX = 0;
+    let pinchPanIniY = 0;
+    let touchIniX = 0;
+    let touchIniY = 0;
+    let ultimoTapTiempo = 0;
+
+    function aplicarTransformacionZoom() {
+      const wrapper = document.getElementById("visor-zoom-wrapper");
+      if (!wrapper) return;
+      wrapper.style.transform = `translate3d(${zoomPosX}px, ${zoomPosY}px, 0px) scale(${zoomNivel})`;
+    }
+
+    function resetearZoomVisor() {
+      zoomNivel = 1;
+      zoomPosX = 0;
+      zoomPosY = 0;
+      aplicarTransformacionZoom();
+    }
+
+    (function inicializarGestosZoomIframe() {
+      const cont = document.getElementById("visor-touch-container");
+      if (!cont) return;
+
+      cont.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchDistInicial = Math.hypot(dx, dy);
+          pinchZoomInicial = zoomNivel;
+          pinchPanIniX = zoomPosX;
+          pinchPanIniY = zoomPosY;
+        } else if (e.touches.length === 1) {
+          touchIniX = e.touches[0].clientX - zoomPosX;
+          touchIniY = e.touches[0].clientY - zoomPosY;
+
+          // Detección de doble toque para restaurar / ampliar
+          const ahora = Date.now();
+          if (ahora - ultimoTapTiempo < 300) {
+            if (zoomNivel > 1.2) {
+              resetearZoomVisor();
+            } else {
+              zoomNivel = 2.2;
+              zoomPosX = 0;
+              zoomPosY = 0;
+              aplicarTransformacionZoom();
+            }
+          }
+          ultimoTapTiempo = ahora;
+        }
+      }, { passive: true });
+
+      cont.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (pinchDistInicial > 0) {
+            const factor = dist / pinchDistInicial;
+            zoomNivel = Math.min(Math.max(1, pinchZoomInicial * factor), 4.5);
+            aplicarTransformacionZoom();
+          }
+        } else if (e.touches.length === 1 && zoomNivel > 1) {
+          zoomPosX = e.touches[0].clientX - touchIniX;
+          zoomPosY = e.touches[0].clientY - touchIniY;
+          aplicarTransformacionZoom();
+        }
+      }, { passive: false });
+    })();
+
+    function extraerFileIdDrive(url) {
+      if (!url) return "";
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : "";
+    }
 
     function abrirVisorAdjunto(urlDrive, titulo, tipo) {
-      adjuntoVisorActual = { url: urlDrive, titulo: titulo };
+      const fileId = extraerFileIdDrive(urlDrive);
+      adjuntoVisorActual = { url: urlDrive, titulo: titulo, fileId: fileId, tipo: tipo };
+
       const modal = document.getElementById("modal-visor");
       const iframe = document.getElementById("visor-iframe");
       const tituloEl = document.getElementById("visor-titulo");
@@ -7289,11 +7375,11 @@
       tituloEl.textContent = titulo;
       iconoEl.className = tipo === "pdf" ? "fa-solid fa-file-pdf text-rose-500 text-sm" : "fa-solid fa-image text-sky-500 text-sm";
 
-      // Transformar enlace a modo incrustado /preview de Google Drive
+      resetearZoomVisor();
+
       let urlEmbed = urlDrive;
-      const fileIdMatch = urlDrive.match(/\/d\/([a-zA-Z0-9_-]+)/) || urlDrive.match(/id=([a-zA-Z0-9_-]+)/);
-      if (fileIdMatch && fileIdMatch[1]) {
-        urlEmbed = `https://drive.google.com/file/d/${fileIdMatch[1]}/preview`;
+      if (fileId) {
+        urlEmbed = `https://drive.google.com/file/d/${fileId}/preview`;
       }
 
       iframe.src = urlEmbed;
@@ -7344,6 +7430,8 @@
       const btn = document.getElementById("btn-visor-fullscreen");
       const iframe = document.getElementById("visor-iframe");
 
+      resetearZoomVisor();
+
       if (tarjeta && tarjeta.classList.contains("visor-max")) {
         tarjeta.classList.remove("visor-max", "!max-w-none", "!w-full", "!h-full", "!rounded-none");
         modal.classList.remove("!p-0");
@@ -7357,59 +7445,111 @@
 
       iframe.src = "";
       modal.classList.add("hidden");
-      // Restaurar el scroll solo si el modal de detalle no sigue abierto
       const detalleAbierto = !document.getElementById("modal-detalle").classList.contains("hidden");
       if (!detalleAbierto) {
         document.body.classList.remove("overflow-hidden");
       }
     }
 
-    function descargarDocumentoVisor() {
-      const url = adjuntoVisorActual.url;
-      if (!url) return;
-
-      let urlDescarga = url;
-      const fileIdMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-      if (fileIdMatch && fileIdMatch[1]) {
-        urlDescarga = `https://drive.google.com/uc?export=download&id=${fileIdMatch[1]}`;
+    async function obtenerBlobAdjuntoVisor() {
+      const fId = adjuntoVisorActual.fileId;
+      if (fId && tokenActual) {
+        try {
+          const resp = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&action=get_file_blob&fileId=${encodeURIComponent(fId)}`);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.base64) {
+              const byteCharacters = atob(data.base64);
+              const byteNumbers = new Array(byteCharacters.length);
+              for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+              }
+              const byteArray = new Uint8Array(byteNumbers);
+              return new Blob([byteArray], { type: data.mimeType || "application/pdf" });
+            }
+          }
+        } catch (e) {}
       }
 
-      const enlace = document.createElement("a");
-      enlace.href = urlDescarga;
-      enlace.target = "_blank";
-      enlace.download = (adjuntoVisorActual.titulo || "documento").replace(/\s+/g, "_");
-      document.body.appendChild(enlace);
-      enlace.click();
-      document.body.removeChild(enlace);
+      // Intento directo con el enlace estándar
+      const url = adjuntoVisorActual.url;
+      try {
+        const directResp = await fetch(url);
+        if (directResp.ok) return await directResp.blob();
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function descargarDocumentoVisor() {
+      const { url, titulo, fileId, tipo } = adjuntoVisorActual;
+      if (!url) return;
+
+      const nombreLimpio = ((titulo || "documento").replace(/[\s\/\\:]+/g, "_")) + (tipo === "imagen" ? ".jpg" : ".pdf");
+
+      try {
+        const blob = await obtenerBlobAdjuntoVisor();
+        if (blob) {
+          const blobUrl = URL.createObjectURL(blob);
+          const enlace = document.createElement("a");
+          enlace.href = blobUrl;
+          enlace.download = nombreLimpio;
+          document.body.appendChild(enlace);
+          enlace.click();
+          document.body.removeChild(enlace);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+          return;
+        }
+      } catch (err) {}
+
+      // Respaldo para iOS Safari si falla la descarga blob
+      let urlDirecta = fileId
+        ? `https://drive.google.com/uc?export=download&id=${fileId}`
+        : url;
+      window.open(urlDirecta, "_blank");
     }
 
     async function compartirDocumentoVisor() {
-      const url = adjuntoVisorActual.url;
-      const titulo = adjuntoVisorActual.titulo || "Documento";
-
+      const { url, titulo, tipo } = adjuntoVisorActual;
       if (!url) return;
 
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: titulo,
-            text: `Aquí tienes el adjunto de: ${titulo}`,
-            url: url
-          });
-        } catch (err) {
-          // Si el usuario cancela la ventana de compartir no hace falta mostrar error
-          if (err.name !== "AbortError") {
-            window.open(url, "_blank");
+      const nombreLimpio = ((titulo || "documento").replace(/[\s\/\\:]+/g, "_")) + (tipo === "imagen" ? ".jpg" : ".pdf");
+      const mime = tipo === "imagen" ? "image/jpeg" : "application/pdf";
+
+      try {
+        // Enviar el archivo binario nativo por WhatsApp, Mail o Archivos
+        if (navigator.canShare) {
+          const blob = await obtenerBlobAdjuntoVisor();
+          if (blob) {
+            const archivoFisico = new File([blob], nombreLimpio, { type: mime });
+            if (navigator.canShare({ files: [archivoFisico] })) {
+              await navigator.share({
+                files: [archivoFisico],
+                title: titulo
+              });
+              return;
+            }
           }
         }
-      } else {
-        // En navegadores de escritorio que no tengan soporte directo a share, copia el enlace al portapapeles
-        try {
-          await navigator.clipboard.writeText(url);
-          alert("Enlace copiado al portapapeles. Ya puedes pegarlo en WhatsApp, correo, etc.");
-        } catch (e) {
-          window.open(url, "_blank");
+
+        // Respaldo si el navegador no permite compartir archivos directamente
+        if (navigator.share) {
+          await navigator.share({
+            title: titulo,
+            url: url
+          });
+          return;
         }
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+
+      // Si no hay soporte navigator.share, copiar enlace al portapapeles
+      try {
+        await navigator.clipboard.writeText(url);
+        alert("Enlace copiado al portapapeles.");
+      } catch (e) {
+        window.open(url, "_blank");
       }
     }
 
