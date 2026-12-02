@@ -117,12 +117,11 @@
         <!-- Navegación por secciones -->
         <nav class="p-2 space-y-1">
           <button onclick="cambiarSeccion('gastos-mensuales', 'Gastos Mensuales', this)" title="Gastos Mensuales" class="nav-btn relative w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition">
-            <div class="relative shrink-0 w-5 flex items-center justify-center">
+            <div class="shrink-0 w-5 flex items-center justify-center">
               <i class="fa-regular fa-calendar-check text-sm"></i>
-              <!-- Badge rojo con contador de conceptos pendientes del mes actual -->
-              <span id="badge-pendientes-mes" class="hidden absolute -top-2 -right-2 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs">0</span>
             </div>
             <span class="sidebar-label truncate">Gastos Mensuales</span>
+            <span id="badge-pendientes-mes" class="sidebar-label hidden ml-auto min-w-[22px] h-[22px] px-1.5 bg-rose-600 text-white text-[11px] font-bold rounded-full flex items-center justify-center shadow-xs shrink-0">0</span>
           </button>
 
           <button onclick="cambiarSeccion('anuales', 'Gastos Anuales', this, 'MIS GASTOS')" title="Gastos Anuales" class="nav-btn w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
@@ -158,6 +157,7 @@
               <i class="fa-solid fa-shield-halved text-sm"></i>
             </div>
             <span class="sidebar-label truncate">Próximos Vencimientos</span>
+            <span id="badge-proximos-vencimientos" class="sidebar-label hidden ml-auto min-w-[22px] h-[22px] px-1.5 bg-rose-600 text-white text-[11px] font-bold rounded-full flex items-center justify-center shadow-xs shrink-0">0</span>
           </button>
 
           <button onclick="cambiarSeccion('ingresos', 'Ingresos por Años', this, 'MIS INGRESOS')" title="Ingresos" class="nav-btn w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
@@ -172,6 +172,7 @@
               <i class="fa-solid fa-handshake text-sm"></i>
             </div>
             <span class="sidebar-label truncate">Gastos Aplazados</span>
+            <span id="badge-gastos-aplazados" class="sidebar-label hidden ml-auto min-w-[22px] h-[22px] px-1.5 bg-rose-600 text-white text-[11px] font-bold rounded-full flex items-center justify-center shadow-xs shrink-0">0</span>
           </button>
 
           <button onclick="cambiarSeccion('consultas', 'Consultas', this)" title="Consultas" class="nav-btn w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
@@ -3380,6 +3381,24 @@
           badgeMes.classList.remove("hidden");
         } else {
           badgeMes.classList.add("hidden");
+        }
+      }
+
+      // Contador de Gastos Aplazados pendientes
+      const countAplazadosPendientes = filasGlobales.filter(fila => {
+        const perFila = idxPeriodicidad !== -1 ? (fila[idxPeriodicidad] || "").toString().trim().toLowerCase() : "";
+        const esAplazado = perFila.includes("aplazado") || perFila.includes("sin fecha");
+        const esPagado = idxPagado !== -1 && (fila[idxPagado] || "").toString().trim().toUpperCase() === "SI";
+        return esAplazado && !esPagado;
+      }).length;
+
+      const badgeAplazados = document.getElementById("badge-gastos-aplazados");
+      if (badgeAplazados) {
+        if (countAplazadosPendientes > 0) {
+          badgeAplazados.textContent = countAplazadosPendientes;
+          badgeAplazados.classList.remove("hidden");
+        } else {
+          badgeAplazados.classList.add("hidden");
         }
       }
     }
@@ -8403,9 +8422,41 @@
           const json = await res.json();
           if (json.status === "ok") {
             cacheHojasNube[nomHoja] = { headers: json.headers || [], rows: json.rows || [] };
+            if (nomHoja === "SEGUROS") {
+              actualizarBadgeProximosVencimientos(json.headers || [], json.rows || []);
+            }
           }
         } catch (e) {}
       }));
+    }
+
+    function actualizarBadgeProximosVencimientos(headers, rows) {
+      const idxFin = headers.findIndex(h => h.toLowerCase().includes("fin"));
+      const badgeSeg = document.getElementById("badge-proximos-vencimientos");
+      if (!badgeSeg || idxFin === -1) return;
+
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      let countProximos = 0;
+
+      rows.forEach(f => {
+        const finStr = (f[idxFin] || "").toString().trim();
+        const finObj = parsearFechaSeguro(finStr);
+        if (finObj && !isNaN(finObj.getTime())) {
+          finObj.setHours(0, 0, 0, 0);
+          const diffDias = Math.round((finObj.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+          if (diffDias >= 0 && diffDias <= 30) {
+            countProximos++;
+          }
+        }
+      });
+
+      if (countProximos > 0) {
+        badgeSeg.textContent = countProximos;
+        badgeSeg.classList.remove("hidden");
+      } else {
+        badgeSeg.classList.add("hidden");
+      }
     }
 
     // Busca la URL Web de una empresa consultando en tiempo real las 4 hojas de Google Sheets
@@ -11977,6 +12028,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
       document.getElementById("sub-seg-top").textContent = fmt(mapaComp[compTop] || 0);
       document.getElementById("stat-seg-media").textContent = fmt(media);
 
+      actualizarBadgeProximosVencimientos(headersSeccionActual, filasSeccionActual);
       renderizarSegurosBBVA(filtradas);
     }
 
