@@ -7455,7 +7455,9 @@
     }
 
     async function obtenerArchivoBinarioVisor(fileId, titulo, tipo) {
-      if (!fileId || typeof tokenActual === "undefined" || !tokenActual) return null;
+      if (!fileId) return { error: "No se encontró el ID de Google Drive en la URL." };
+      if (typeof tokenActual === "undefined" || !tokenActual) return { error: "No hay sesión activa (token)." };
+
       const ext = tipo === "imagen" ? ".jpg" : ".pdf";
       const mimePorDefecto = tipo === "imagen" ? "image/jpeg" : "application/pdf";
       const baseNombre = (titulo || "documento").replace(/[\s\/\\:]+/g, "_").replace(/\.pdf$/i, "").replace(/\.html$/i, "");
@@ -7463,7 +7465,16 @@
       try {
         const res = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&action=get_file_base64&id=${encodeURIComponent(fileId)}`);
         const json = await res.json();
-        if (json.status !== "ok" || !json.base64) return null;
+
+        if (json.status !== "ok") {
+          return { error: "Error en Apps Script: " + (json.message || json.status) };
+        }
+        if (!json.base64) {
+          if (json.headers) {
+            return { error: "Tu Apps Script en esta API_URL sigue ejecutando la versión antigua. Ve a Implementar -> Gestionar implementaciones -> Editar (lápiz) -> Versión: Nueva versión -> Implementar." };
+          }
+          return { error: "Apps Script respondió OK pero sin contenido base64." };
+        }
 
         const mime = json.mimeType || mimePorDefecto;
         let nombreFinal = (json.name || (baseNombre + ext)).replace(/[\s\/\\:]+/g, "_");
@@ -7471,7 +7482,8 @@
           nombreFinal += ".pdf";
         }
 
-        const binStr = atob(json.base64);
+        const base64Limpio = json.base64.replace(/\s/g, "");
+        const binStr = atob(base64Limpio);
         const bytes = new Uint8Array(binStr.length);
         for (let i = 0; i < binStr.length; i++) {
           bytes[i] = binStr.charCodeAt(i);
@@ -7481,7 +7493,7 @@
         const file = new File([blob], nombreFinal, { type: mime });
         return { blob, file, nombreFinal, mime };
       } catch (e) {
-        return null;
+        return { error: "Fallo al procesar archivo: " + e.message };
       }
     }
 
@@ -7514,7 +7526,7 @@
           return;
         }
 
-        alert("No se pudo obtener el PDF binario. Verifica que Apps Script tenga la acción 'get_file_base64'.");
+        alert((datos && datos.error) ? datos.error : "No se pudo obtener el PDF binario.");
       } finally {
         if (btnIcono) btnIcono.className = claseOriginal;
       }
@@ -7534,6 +7546,11 @@
         }
         const datos = adjuntoVisorActual.promesaArchivo ? await adjuntoVisorActual.promesaArchivo : null;
 
+        if (datos && datos.error) {
+          alert(datos.error);
+          return;
+        }
+
         if (datos && datos.file && navigator.canShare && navigator.canShare({ files: [datos.file] })) {
           await navigator.share({
             files: [datos.file],
@@ -7542,7 +7559,7 @@
           return;
         }
 
-        alert("No se pudo preparar el archivo PDF para compartir en este dispositivo.");
+        alert("Tu navegador o iOS no permite compartir archivos directamente desde esta vista.");
       } catch (e) {
         if (e.name !== "AbortError") {
           alert("Error al compartir el documento: " + e.message);
