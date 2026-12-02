@@ -8121,11 +8121,8 @@
       document.getElementById("form-ano").value = fechaContable.getFullYear().toString();
 
       const ultimoDiaMesPago = new Date(ahora.getFullYear(), mesCompraIdx + 2, 0);
-      const yyyyP = ultimoDiaMesPago.getFullYear();
-      const mmP = String(ultimoDiaMesPago.getMonth() + 1).padStart(2, "0");
-      const ddP = String(ultimoDiaMesPago.getDate()).padStart(2, "0");
       document.getElementById("form-dia").value = ultimoDiaMesPago.getDate();
-      document.getElementById("form-fecha-pago").value = `${yyyyP}-${mmP}-${ddP}`;
+      document.getElementById("form-fecha-pago").value = "";
     }
 
     let modoPopupECI = "aplazamiento"; // 'aplazamiento' o 'navidad'
