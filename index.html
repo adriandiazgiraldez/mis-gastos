@@ -521,7 +521,7 @@
               </div>
 
               <!-- Derecha: Botón Filtrar, Botón Hoy y Contador de registros -->
-              <div class="flex items-center gap-2.5 shrink-0">
+              <div class="flex items-center gap-2.5 shrink-0 ml-auto">
                 <button type="button" onclick="abrirModalFiltros()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 shadow-xs">
                   <i class="fa-solid fa-sliders text-[11px]"></i>
                   <span>Filtrar</span>
@@ -597,7 +597,7 @@
               </div>
 
               <!-- Filtros rápidos + Limpiar + Calculadora -->
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2">
                 <select id="filtro-ing-ano" onchange="filtrarTablaIngresos()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
                   <option value="">Todos los años</option>
                 </select>
@@ -2174,14 +2174,28 @@
   <div id="modal-calculadora" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] hidden flex items-center justify-center sm:p-4">
     <div class="w-full h-full sm:h-auto sm:max-w-[340px] bg-black text-white sm:rounded-[42px] sm:border sm:border-neutral-800 shadow-2xl flex flex-col justify-end p-5 pb-8 sm:p-6 select-none relative overflow-hidden">
       
-      <!-- Barra superior / Botón cerrar -->
-      <div class="flex items-center justify-between pb-2 text-neutral-400">
-        <div class="w-9 h-9 rounded-full bg-neutral-900/80 flex items-center justify-center">
-          <i class="fa-regular fa-clock text-sm"></i>
-        </div>
-        <button type="button" onclick="cerrarCalculadora()" class="w-9 h-9 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 flex items-center justify-center transition active:scale-90" title="Cerrar">
-          <i class="fa-solid fa-xmark text-sm"></i>
+      <!-- Barra superior / Botón historial y cerrar -->
+      <div class="flex items-center justify-between pb-2 text-neutral-400 relative z-20">
+        <button type="button" onclick="toggleHistorialCalc()" class="w-11 h-11 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 flex items-center justify-center transition active:scale-90" title="Historial">
+          <i class="fa-solid fa-clock-rotate-left text-lg"></i>
         </button>
+        <button type="button" onclick="cerrarCalculadora()" class="w-11 h-11 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 flex items-center justify-center transition active:scale-90" title="Cerrar">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Panel de Historial de la Calculadora -->
+      <div id="calc-panel-historial" class="hidden absolute inset-x-0 bottom-0 top-16 bg-neutral-950/95 backdrop-blur-md z-30 p-5 flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-neutral-800">
+          <span class="text-sm font-bold text-white">Historial</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="limpiarHistorialCalc()" class="text-xs font-semibold text-rose-400 hover:text-rose-300">Borrar</button>
+            <button type="button" onclick="toggleHistorialCalc()" class="text-xs font-semibold text-amber-400 hover:text-amber-300">Listo</button>
+          </div>
+        </div>
+        <div id="calc-lista-historial" class="flex-1 overflow-y-auto divide-y divide-neutral-800/80 py-2">
+          <p class="text-center text-neutral-500 text-xs py-8">Sin operaciones recientes</p>
+        </div>
       </div>
 
       <!-- Pantalla de visualización -->
@@ -2201,36 +2215,36 @@
       <!-- Teclado iOS -->
       <div class="grid grid-cols-4 gap-3 pt-3">
         <!-- Fila 1 -->
-        <button type="button" onclick="calcBorrarAtras()" class="w-full aspect-square rounded-full bg-neutral-600 hover:bg-neutral-500 active:bg-neutral-400 text-white font-medium text-lg flex items-center justify-center transition">
+        <button type="button" onclick="calcBorrarAtras()" class="w-full aspect-square rounded-full bg-neutral-600 hover:bg-neutral-500 active:bg-neutral-400 text-white font-medium text-2xl flex items-center justify-center transition">
           <i class="fa-solid fa-delete-left"></i>
         </button>
-        <button type="button" id="btn-calc-ac" onclick="calcLimpiar()" class="w-full aspect-square rounded-full bg-neutral-600 hover:bg-neutral-500 active:bg-neutral-400 text-white font-medium text-lg flex items-center justify-center transition">AC</button>
-        <button type="button" onclick="calcPorcentaje()" class="w-full aspect-square rounded-full bg-neutral-600 hover:bg-neutral-500 active:bg-neutral-400 text-white font-medium text-xl flex items-center justify-center transition">%</button>
-        <button type="button" onclick="calcOperador('÷')" data-op="÷" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-2xl flex items-center justify-center transition pb-1">÷</button>
+        <button type="button" id="btn-calc-ac" onclick="calcLimpiar()" class="w-full aspect-square rounded-full bg-neutral-600 hover:bg-neutral-500 active:bg-neutral-400 text-white font-medium text-2xl flex items-center justify-center transition">AC</button>
+        <button type="button" onclick="calcPorcentaje()" class="w-full aspect-square rounded-full bg-neutral-600 hover:bg-neutral-500 active:bg-neutral-400 text-white font-medium text-2xl flex items-center justify-center transition">%</button>
+        <button type="button" onclick="calcOperador('÷')" data-op="÷" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-3xl sm:text-4xl flex items-center justify-center transition pb-1">÷</button>
 
         <!-- Fila 2 -->
-        <button type="button" onclick="calcDigito('7')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">7</button>
-        <button type="button" onclick="calcDigito('8')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">8</button>
-        <button type="button" onclick="calcDigito('9')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">9</button>
-        <button type="button" onclick="calcOperador('×')" data-op="×" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-2xl flex items-center justify-center transition">×</button>
+        <button type="button" onclick="calcDigito('7')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">7</button>
+        <button type="button" onclick="calcDigito('8')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">8</button>
+        <button type="button" onclick="calcDigito('9')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">9</button>
+        <button type="button" onclick="calcOperador('×')" data-op="×" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-3xl sm:text-4xl flex items-center justify-center transition">×</button>
 
         <!-- Fila 3 -->
-        <button type="button" onclick="calcDigito('4')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">4</button>
-        <button type="button" onclick="calcDigito('5')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">5</button>
-        <button type="button" onclick="calcDigito('6')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">6</button>
-        <button type="button" onclick="calcOperador('-')" data-op="-" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-2xl flex items-center justify-center transition pb-1">−</button>
+        <button type="button" onclick="calcDigito('4')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">4</button>
+        <button type="button" onclick="calcDigito('5')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">5</button>
+        <button type="button" onclick="calcDigito('6')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">6</button>
+        <button type="button" onclick="calcOperador('-')" data-op="-" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-3xl sm:text-4xl flex items-center justify-center transition pb-1">−</button>
 
         <!-- Fila 4 -->
-        <button type="button" onclick="calcDigito('1')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">1</button>
-        <button type="button" onclick="calcDigito('2')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">2</button>
-        <button type="button" onclick="calcDigito('3')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">3</button>
-        <button type="button" onclick="calcOperador('+')" data-op="+" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-2xl flex items-center justify-center transition">+</button>
+        <button type="button" onclick="calcDigito('1')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">1</button>
+        <button type="button" onclick="calcDigito('2')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">2</button>
+        <button type="button" onclick="calcDigito('3')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">3</button>
+        <button type="button" onclick="calcOperador('+')" data-op="+" class="calc-btn-op w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-3xl sm:text-4xl flex items-center justify-center transition">+</button>
 
         <!-- Fila 5 -->
-        <button type="button" onclick="calcCambiarSigno()" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-xl flex items-center justify-center transition">⁺⁄₋</button>
-        <button type="button" onclick="calcDigito('0')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">0</button>
-        <button type="button" onclick="calcPunto()" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-semibold text-2xl flex items-center justify-center transition pb-2">.</button>
-        <button type="button" onclick="calcIgual()" class="w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-2xl flex items-center justify-center transition">=</button>
+        <button type="button" onclick="calcCambiarSigno()" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-2xl flex items-center justify-center transition">⁺⁄₋</button>
+        <button type="button" onclick="calcDigito('0')" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-normal text-3xl sm:text-4xl flex items-center justify-center transition">0</button>
+        <button type="button" onclick="calcPunto()" class="w-full aspect-square rounded-full bg-neutral-800 hover:bg-neutral-700 active:bg-neutral-600 text-white font-semibold text-3xl sm:text-4xl flex items-center justify-center transition pb-2">.</button>
+        <button type="button" onclick="calcIgual()" class="w-full aspect-square rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-white font-semibold text-3xl sm:text-4xl flex items-center justify-center transition">=</button>
       </div>
 
     </div>
@@ -5469,13 +5483,59 @@
       actualizarPantallaCalc();
     }
 
+    let calcHistorial = JSON.parse(localStorage.getItem("mis_gastos_calc_historial") || "[]");
+
+    function toggleHistorialCalc() {
+      const panel = document.getElementById("calc-panel-historial");
+      if (!panel) return;
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) renderizarHistorialCalc();
+    }
+
+    function renderizarHistorialCalc() {
+      const lista = document.getElementById("calc-lista-historial");
+      if (!lista) return;
+      if (calcHistorial.length === 0) {
+        lista.innerHTML = `<p class="text-center text-neutral-500 text-xs py-8">Sin operaciones recientes</p>`;
+        return;
+      }
+      lista.innerHTML = calcHistorial.map(item => `
+        <button type="button" onclick="usarResultadoHistorialCalc('${item.resRaw}')" class="w-full text-right py-3 px-2 hover:bg-neutral-900 rounded-xl transition flex flex-col items-end">
+          <span class="text-xs text-neutral-400">${item.exp}</span>
+          <span class="text-xl font-semibold text-white">${item.resFmt}</span>
+        </button>
+      `).join("");
+    }
+
+    function usarResultadoHistorialCalc(valor) {
+      calcValorActual = valor;
+      calcOperandoPrevio = null;
+      calcOperadorPendiente = null;
+      calcEsperandoSegundo = false;
+      actualizarPantallaCalc();
+      toggleHistorialCalc();
+    }
+
+    function limpiarHistorialCalc() {
+      calcHistorial = [];
+      localStorage.removeItem("mis_gastos_calc_historial");
+      renderizarHistorialCalc();
+    }
+
     function calcIgual() {
       if (calcOperadorPendiente === null || calcOperandoPrevio === null) return;
+      const expTexto = `${formatearNumeroCalc(calcOperandoPrevio.toString())} ${calcOperadorPendiente} ${formatearNumeroCalc(calcValorActual)} =`;
       const exp = document.getElementById("calc-exp");
-      if (exp) {
-        exp.textContent = `${formatearNumeroCalc(calcOperandoPrevio.toString())} ${calcOperadorPendiente} ${formatearNumeroCalc(calcValorActual)} =`;
+      if (exp) exp.textContent = expTexto;
+
+      const resultado = calcCalcular(calcOperandoPrevio, calcValorActual, calcOperadorPendiente);
+      if (resultado !== "Error") {
+        calcHistorial.unshift({ exp: expTexto, resRaw: resultado, resFmt: formatearNumeroCalc(resultado) });
+        if (calcHistorial.length > 25) calcHistorial.pop();
+        localStorage.setItem("mis_gastos_calc_historial", JSON.stringify(calcHistorial));
       }
-      calcValorActual = calcCalcular(calcOperandoPrevio, calcValorActual, calcOperadorPendiente);
+
+      calcValorActual = resultado;
       calcOperandoPrevio = null;
       calcOperadorPendiente = null;
       calcEsperandoSegundo = false;
@@ -10857,7 +10917,7 @@
           <div class="bg-transparent sm:bg-slate-100 sm:border sm:border-slate-200/80 sm:rounded-2xl p-0 sm:p-5 sm:shadow-2xs space-y-3 sm:space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
               <div class="flex items-center gap-2.5">
-                <span class="w-10 h-10 rounded-full ${badgeIcono} border flex items-center justify-center shrink-0">
+                <span class="w-14 h-14 sm:w-16 sm:h-16 rounded-full ${badgeIcono} border flex items-center justify-center shrink-0">
                   ${iconoHtml}
                 </span>
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-800">${usuario}</span>
