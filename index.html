@@ -387,30 +387,57 @@
 
         <!-- VISTA: GASTOS ANUALES -->
         <section id="vista-gastos-anuales" class="oculto space-y-6">
-          <!-- Tarjetas KPI Resumen -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Acumulado</span>
-              <p id="stat-anual-historico" class="text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
-              <span class="text-[10px] text-slate-400">Todos los años registrados</span>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Total Gastos</span>
-                <select id="filtro-ano-anuales" onchange="cambiarAnoVistaAnual(this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-0.5 text-xs font-bold text-indigo-700 focus:outline-none"></select>
+          <!-- Tarjetas KPI Resumen: Dos filas de 4 tarjetas -->
+          <div class="space-y-4">
+            <!-- 1ª Fila: Total Hoy, Total Mes, Total Año y Total Acumulado -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-600">Total Hoy</span>
+                <p id="stat-anual-hoy" class="text-xl sm:text-2xl font-bold text-sky-600 mt-1">0,00 €</p>
+                <span id="sub-anual-hoy" class="text-[10px] text-slate-400 truncate block">Gastos del día</span>
               </div>
-              <p id="stat-anual-seleccionado" class="text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
-              <span id="sub-anual-seleccionado" class="text-[10px] text-slate-400">Año en curso</span>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-600">Total Mes</span>
+                <p id="stat-anual-mes" class="text-xl sm:text-2xl font-bold text-rose-600 mt-1">0,00 €</p>
+                <span id="sub-anual-mes" class="text-[10px] text-slate-400 truncate block">Mes en curso</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Total Año</span>
+                  <select id="filtro-ano-anuales" onchange="cambiarAnoVistaAnual(this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-0.5 text-xs font-bold text-indigo-700 focus:outline-none"></select>
+                </div>
+                <p id="stat-anual-seleccionado" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
+                <span id="sub-anual-seleccionado" class="text-[10px] text-slate-400 truncate block">Año seleccionado</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Acumulado</span>
+                <p id="stat-anual-historico" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
+                <span class="text-[10px] text-slate-400 truncate block">Todos los años registrados</span>
+              </div>
             </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Mes con Mayor Gasto</span>
-              <p id="stat-anual-mes-max" class="text-xl font-bold text-slate-900 mt-1.5 truncate">—</p>
-              <span id="sub-anual-mes-max" class="text-[10px] text-emerald-600 font-semibold">0,00 €</span>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Media Mensual del Año</span>
-              <p id="stat-anual-media-mes" class="text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
-              <span class="text-[10px] text-slate-400">Gasto mensual promedio</span>
+
+            <!-- 2ª Fila: Mayor Consumo, Menor Consumo, Media Mensual y Media por Día -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-500">Mayor Consumo</span>
+                <p id="stat-anual-mes-max" class="text-base sm:text-lg font-bold text-slate-900 mt-1 truncate">—</p>
+                <span id="sub-anual-mes-max" class="text-[10px] text-rose-600 font-semibold truncate block">0,00 €</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-500">Menor Consumo</span>
+                <p id="stat-anual-mes-min" class="text-base sm:text-lg font-bold text-slate-900 mt-1 truncate">—</p>
+                <span id="sub-anual-mes-min" class="text-[10px] text-emerald-600 font-semibold truncate block">0,00 €</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Media Mensual</span>
+                <p id="stat-anual-media-mes" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
+                <span class="text-[10px] text-slate-400 truncate block">Promedio mensual del año</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Media por Día</span>
+                <p id="stat-anual-media-dia" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1">0,00 €</p>
+                <span id="sub-anual-media-dia" class="text-[10px] text-slate-400 truncate block">Promedio diario del año</span>
+              </div>
             </div>
           </div>
 
@@ -5947,35 +5974,120 @@
 
       let maxMesNombre = "—";
       let maxMesCant = 0;
+      let minMesNombre = "—";
+      let minMesCant = Infinity;
       let mesesConGasto = 0;
 
       MESES_LISTA.forEach(m => {
         const c = mesesSel[m] || 0;
-        if (c > 0) mesesConGasto++;
-        if (c > maxMesCant) {
-          maxMesCant = c;
-          maxMesNombre = m;
+        if (c > 0) {
+          mesesConGasto++;
+          if (c > maxMesCant) {
+            maxMesCant = c;
+            maxMesNombre = m;
+          }
+          if (c < minMesCant) {
+            minMesCant = c;
+            minMesNombre = m;
+          }
         }
       });
 
+      if (minMesCant === Infinity) minMesCant = 0;
+
       const mediaMes = (totalAnoSel / (mesesConGasto || 12));
+
+      // Cálculo de Total Hoy y Total Mes (referenciados al año/mes actuales)
+      const ahoraMomentoAnual = new Date();
+      const diaHoyNum = ahoraMomentoAnual.getDate();
+      const mesActualTexto = MESES_LISTA[ahoraMomentoAnual.getMonth()];
+      const anoActualStr = ahoraMomentoAnual.getFullYear().toString();
+
+      const idxDia = headersGlobales.findIndex(h => h.toLowerCase().includes("día") || h.toLowerCase().includes("dia"));
+      const idxFecPago = headersGlobales.findIndex(h => {
+        const nom = h.toLowerCase();
+        return nom.includes("fecha") && !nom.includes("limite");
+      });
+
+      let totalHoy = 0;
+      let countHoy = 0;
+      let totalMesActual = 0;
+
+      filasGlobales.forEach(f => {
+        const perFila = idxPerAnual !== -1 ? (f[idxPerAnual] || "").toString().trim().toLowerCase() : "";
+        if (perFila.includes("aplazado") || perFila.includes("sin fecha")) return;
+
+        const a = (f[idxAno] || "").toString().trim();
+        const m = idxMes !== -1 ? (f[idxMes] || "").toString().trim().toUpperCase() : "";
+        const raw = (f[idxCant] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        const c = parseFloat(raw) || 0;
+
+        if (a === anoActualStr && m === mesActualTexto) {
+          totalMesActual += c;
+
+          const dFila = idxDia !== -1 ? parseInt(f[idxDia], 10) : -1;
+          const fecPagoVal = idxFecPago !== -1 ? (f[idxFecPago] || "").toString().trim() : "";
+
+          let coincideHoy = false;
+          if (fecPagoVal) {
+            let partes = fecPagoVal.includes("-") ? fecPagoVal.split("-") : (fecPagoVal.includes("/") ? fecPagoVal.split("/") : null);
+            if (partes && partes.length === 3) {
+              let dP = partes[0].length === 4 ? parseInt(partes[2], 10) : parseInt(partes[0], 10);
+              if (dP === diaHoyNum) coincideHoy = true;
+            }
+          } else if (dFila === diaHoyNum) {
+            coincideHoy = true;
+          }
+
+          if (coincideHoy) {
+            totalHoy += c;
+            countHoy++;
+          }
+        }
+      });
+
+      // Cálculo de media diaria del año seleccionado (días reales del año según bisiesto)
+      const anoIntSel = parseInt(anoSeleccionadoAnuales, 10) || ahoraMomentoAnual.getFullYear();
+      const esBisiesto = (anoIntSel % 4 === 0 && anoIntSel % 100 !== 0) || (anoIntSel % 400 === 0);
+      const diasEnAno = esBisiesto ? 366 : 365;
+      const mediaDia = totalAnoSel / diasEnAno;
+
       const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
-      // Actualizar indicadores numéricos
-      const elHist = document.getElementById("stat-anual-historico");
+      // Actualizar indicadores numéricos de la 1ª Fila
+      const elHoy = document.getElementById("stat-anual-hoy");
+      const elSubHoy = document.getElementById("sub-anual-hoy");
+      const elMes = document.getElementById("stat-anual-mes");
+      const elSubMes = document.getElementById("sub-anual-mes");
       const elSel = document.getElementById("stat-anual-seleccionado");
       const elSubSel = document.getElementById("sub-anual-seleccionado");
-      const elMax = document.getElementById("stat-anual-mes-max");
-      const elSubMax = document.getElementById("sub-anual-mes-max");
-      const elMed = document.getElementById("stat-anual-media-mes");
-      const elLblAno = document.getElementById("label-grafico-ano");
+      const elHist = document.getElementById("stat-anual-historico");
 
-      if (elHist) elHist.textContent = fmt(totalHistorico);
+      if (elHoy) elHoy.textContent = fmt(totalHoy);
+      if (elSubHoy) elSubHoy.textContent = countHoy > 0 ? `${countHoy} gastos hoy` : "Sin cargos hoy";
+      if (elMes) elMes.textContent = fmt(totalMesActual);
+      if (elSubMes) elSubMes.textContent = `${mesActualTexto.toLowerCase()} ${anoActualStr}`;
       if (elSel) elSel.textContent = fmt(totalAnoSel);
       if (elSubSel) elSubSel.textContent = `Año ${anoSeleccionadoAnuales}`;
+      if (elHist) elHist.textContent = fmt(totalHistorico);
+
+      // Actualizar indicadores numéricos de la 2ª Fila
+      const elMax = document.getElementById("stat-anual-mes-max");
+      const elSubMax = document.getElementById("sub-anual-mes-max");
+      const elMin = document.getElementById("stat-anual-mes-min");
+      const elSubMin = document.getElementById("sub-anual-mes-min");
+      const elMed = document.getElementById("stat-anual-media-mes");
+      const elDia = document.getElementById("stat-anual-media-dia");
+      const elSubDia = document.getElementById("sub-anual-media-dia");
+      const elLblAno = document.getElementById("label-grafico-ano");
+
       if (elMax) elMax.textContent = maxMesNombre;
       if (elSubMax) elSubMax.textContent = fmt(maxMesCant);
+      if (elMin) elMin.textContent = minMesNombre;
+      if (elSubMin) elSubMin.textContent = fmt(minMesCant);
       if (elMed) elMed.textContent = fmt(mediaMes);
+      if (elDia) elDia.textContent = fmt(mediaDia);
+      if (elSubDia) elSubDia.textContent = `Media en ${diasEnAno} días`;
       if (elLblAno) elLblAno.textContent = `(${anoSeleccionadoAnuales})`;
 
       // Dibujar las gráficas de barras verticales
