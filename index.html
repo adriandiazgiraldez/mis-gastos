@@ -574,40 +574,57 @@
 
         <!-- VISTA DASHBOARD: COMBUSTIBLE -->
         <section id="vista-combustible" class="oculto space-y-6">
-          <!-- Tarjetas KPI Resumen -->
-          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-600">Total Día</span>
-              <p id="stat-comb-dia-actual" class="text-xl sm:text-2xl font-bold text-sky-600 mt-1">0,00 €</p>
-              <span id="sub-comb-dia-actual" class="text-[10px] text-slate-400 truncate block">Sin repostaje</span>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-600">Total Mes</span>
-              <p id="stat-comb-mes-actual" class="text-xl sm:text-2xl font-bold text-rose-600 mt-1">0,00 €</p>
-              <span id="sub-comb-mes-actual" class="text-[10px] text-slate-400 truncate block">0 repostajes</span>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Año</span>
-                <select id="filtro-ano-combustible" onchange="cambiarAnoCombustible(this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5 text-xs font-bold text-amber-700 focus:outline-none"></select>
+          <!-- Tarjetas KPI Resumen: Dos filas de 4 tarjetas -->
+          <div class="space-y-4">
+            <!-- 1ª Fila: Día, Mes, Año e Histórico -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-600">Total Día</span>
+                <p id="stat-comb-dia-actual" class="text-xl sm:text-2xl font-bold text-sky-600 mt-1">0,00 €</p>
+                <span id="sub-comb-dia-actual" class="text-[10px] text-slate-400 truncate block">Sin repostaje</span>
               </div>
-              <p id="stat-comb-ano" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1">0,00 €</p>
-              <span id="sub-comb-ano-repostajes" class="text-[10px] text-slate-400 truncate block">0 en el año</span>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-600">Total Mes</span>
+                <p id="stat-comb-mes-actual" class="text-xl sm:text-2xl font-bold text-rose-600 mt-1">0,00 €</p>
+                <span id="sub-comb-mes-actual" class="text-[10px] text-slate-400 truncate block">0 repostajes</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Año</span>
+                  <select id="filtro-ano-combustible" onchange="cambiarAnoCombustible(this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5 text-xs font-bold text-amber-700 focus:outline-none"></select>
+                </div>
+                <p id="stat-comb-ano" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1">0,00 €</p>
+                <span id="sub-comb-ano-repostajes" class="text-[10px] text-slate-400 truncate block">0 en el año</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Histórico</span>
+                <p id="stat-comb-historico" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
+                <span id="sub-comb-repostajes" class="text-[10px] text-slate-400 truncate block">0 repostajes</span>
+              </div>
             </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Media Mensual</span>
-              <p id="stat-comb-media-mes" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">0,00 €</p>
-              <span class="text-[10px] text-slate-400 truncate block">Año seleccionado</span>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Media Repostaje</span>
-              <p id="stat-comb-media-rep" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
-              <span class="text-[10px] text-slate-400 truncate block">Por ticket</span>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Histórico</span>
-              <p id="stat-comb-historico" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
-              <span id="sub-comb-repostajes" class="text-[10px] text-slate-400 truncate block">0 repostajes</span>
+
+            <!-- 2ª Fila: Mayor Consumo, Menor Consumo, Media Mensual y Media Repostaje -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-500">Mayor Consumo</span>
+                <p id="stat-comb-mes-max" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 truncate">—</p>
+                <span id="sub-comb-mes-max" class="text-[10px] text-rose-600 font-semibold truncate block">0,00 €</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-500">Menor Consumo</span>
+                <p id="stat-comb-mes-min" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 truncate">—</p>
+                <span id="sub-comb-mes-min" class="text-[10px] text-emerald-600 font-semibold truncate block">0,00 €</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Media Mensual</span>
+                <p id="stat-comb-media-mes" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">0,00 €</p>
+                <span class="text-[10px] text-slate-400 truncate block">Año seleccionado</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Media Repostaje</span>
+                <p id="stat-comb-media-rep" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
+                <span class="text-[10px] text-slate-400 truncate block">Por ticket</span>
+              </div>
             </div>
           </div>
 
@@ -9525,6 +9542,38 @@
       const mediaMes = totalAno / mesesConGasto;
       const mediaRep = repAno > 0 ? (totalAno / repAno) : 0;
 
+      // Cálculo del mes con mayor y menor consumo en el año seleccionado
+      let maxMesNombre = "—";
+      let maxMesCant = 0;
+      let minMesNombre = "—";
+      let minMesCant = Infinity;
+
+      MESES_LISTA.forEach(m => {
+        const c = sumaPorMes[m] || 0;
+        if (c > 0) {
+          if (c > maxMesCant) {
+            maxMesCant = c;
+            maxMesNombre = m;
+          }
+          if (c < minMesCant) {
+            minMesCant = c;
+            minMesNombre = m;
+          }
+        }
+      });
+
+      if (minMesCant === Infinity) minMesCant = 0;
+
+      const elMax = document.getElementById("stat-comb-mes-max");
+      const elSubMax = document.getElementById("sub-comb-mes-max");
+      const elMin = document.getElementById("stat-comb-mes-min");
+      const elSubMin = document.getElementById("sub-comb-mes-min");
+
+      if (elMax) elMax.textContent = maxMesNombre;
+      if (elSubMax) elSubMax.textContent = fmt(maxMesCant);
+      if (elMin) elMin.textContent = minMesNombre;
+      if (elSubMin) elSubMin.textContent = fmt(minMesCant);
+
       document.getElementById("stat-comb-historico").textContent = fmt(totalHistorico);
       document.getElementById("sub-comb-repostajes").textContent = `${filasSeccionActual.length} repostajes totales`;
       document.getElementById("stat-comb-ano").textContent = fmt(totalAno);
@@ -9656,7 +9705,7 @@
       const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
       cont.innerHTML = anos.map(ano => {
-        const abierto = ano === anoCombustibleSel;
+        const abierto = false; // Plegados por defecto; se abrirán al pinchar sobre cada año
         const mesesHtml = MESES_LISTA.map(mes => {
           const totalMes = sumaPorAnoMes[ano]?.[mes] || 0;
           const repMes = countPorAnoMes[ano]?.[mes] || 0;
