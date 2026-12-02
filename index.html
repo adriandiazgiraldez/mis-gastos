@@ -138,13 +138,6 @@
             <span class="sidebar-label truncate">Combustible</span>
           </button>
 
-          <button onclick="cambiarSeccion('documentos', 'Documentos Familiares', this, 'DOCUMENTOS')" title="Documentos" class="nav-btn w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
-            <div class="shrink-0 w-5 flex items-center justify-center">
-              <i class="fa-regular fa-folder-open text-sm"></i>
-            </div>
-            <span class="sidebar-label truncate">Documentos</span>
-          </button>
-
           <button onclick="cambiarSeccion('mantenimientos', 'Mantenimientos', this, 'MANTENIMIENTOS')" title="Mantenimientos" class="nav-btn w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
             <div class="shrink-0 w-5 flex items-center justify-center">
               <i class="fa-solid fa-wrench text-sm"></i>
@@ -11931,8 +11924,10 @@ const MAPA_COLORES_TIPO_INGRESO = {
 
       if (candidatos.length === 0) return;
       candidatos.sort((a, b) => a.fechaObj - b.fechaObj);
-      const menorFecha = candidatos[0].fechaObj.getTime();
-      const proximos = candidatos.filter(c => c.fechaObj.getTime() === menorFecha);
+
+      // Mostrar todos los que vencen en los próximos 30 días (o el más próximo si no hay ninguno en 30 días)
+      const proximos30 = candidatos.filter(c => Math.round((c.fechaObj.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24)) <= 30);
+      const proximos = proximos30.length > 0 ? proximos30 : [candidatos[0]];
 
       const nombresDias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
       const fObj = proximos[0].fechaObj;
@@ -11942,17 +11937,24 @@ const MAPA_COLORES_TIPO_INGRESO = {
       const fechaTexto = `${nombresDias[fObj.getDay()]} ${dd}/${mm}/${yy}`;
 
       const encabezado = proximos.length > 1
-        ? `Los próximos recibos de seguro que vencen el <span class="text-amber-400 font-bold">${fechaTexto}</span> son:`
-        : `El próximo recibo de seguro que vence el <span class="text-amber-400 font-bold">${fechaTexto}</span> es:`;
+        ? `Tienes <span class="text-amber-400 font-bold">${proximos.length} vencimientos próximos</span> (desde el ${fechaTexto}):`
+        : `El próximo vencimiento es el <span class="text-amber-400 font-bold">${fechaTexto}</span>:`;
 
       const filasHTML = proximos.map(it => {
         const impFmt = it.importe.toFixed(2).replace(".", ",") + "€";
+        const dIt = String(it.fechaObj.getDate()).padStart(2, "0");
+        const mIt = String(it.fechaObj.getMonth() + 1).padStart(2, "0");
         return `<div class="flex items-center justify-between gap-3 text-xs sm:text-[13px] leading-relaxed">
           <div class="flex items-center gap-2 min-w-0">
-            ${obtenerCirculoFaviconPopup(it.compania)}
+            <div class="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+              ${obtenerIconoHtmlCompaniaSeguro(it.compania)}
+            </div>
             <span class="text-white font-semibold truncate">${it.nombre}</span>
           </div>
-          <span class="text-amber-400 font-bold whitespace-nowrap shrink-0 tabular-nums text-right">${impFmt}</span>
+          <div class="text-right shrink-0 whitespace-nowrap">
+            <span class="text-[10px] text-slate-400 mr-1.5">${dIt}/${mIt}</span>
+            <span class="text-amber-400 font-bold tabular-nums">${impFmt}</span>
+          </div>
         </div>`;
       }).join("");
 
