@@ -119,14 +119,21 @@
         min-height: 46px !important;
       }
 
-      /* Interruptores tipo iOS más grandes en todos los formularios en móvil */
-      #modal-gasto .peer + div,
-      #modal-seguro .peer + div,
-      #modal-calc-prestamo .peer + div,
-      #modal-detalle .peer + div {
+      /* Interruptores tipo iOS más grandes en todos los formularios en móvil (solo checkboxes, nunca radios) */
+      #modal-gasto input[type="checkbox"].peer + div,
+      #modal-seguro input[type="checkbox"].peer + div,
+      #modal-calc-prestamo input[type="checkbox"].peer + div,
+      #modal-detalle input[type="checkbox"].peer + div {
         transform: scale(1.4);
         transform-origin: left center;
         margin-right: 18px !important;
+      }
+
+      /* Interruptor de Pagado SI/NO aún más grande y cómodo en móvil */
+      #modal-gasto #toggle-pagado + div {
+        transform: scale(1.65) !important;
+        transform-origin: left center;
+        margin-right: 28px !important;
       }
 
       /* Desplegables (dropdowns) de todas las secciones más grandes y cómodos para el dedo */
@@ -1173,10 +1180,10 @@
         </div>
 
         <!-- Fila 2: Pagado, Fecha Pago, Día previsto, Cantidad -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pagado</label>
-            <div class="h-9 flex items-center">
+            <div class="min-h-[46px] sm:min-h-[38px] flex items-center">
               <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" id="toggle-pagado" onchange="cambiarTogglePagado(this.checked)" class="sr-only peer">
                 <div class="relative w-11 h-6 bg-slate-200 rounded-full peer peer-checked:bg-emerald-500 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-xs after:transition-all peer-checked:after:translate-x-5"></div>
