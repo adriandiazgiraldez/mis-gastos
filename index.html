@@ -9940,6 +9940,13 @@
       const cantNumComb = parseFloat(document.getElementById("comb-cantidad").value) || 0;
       const cantFormateadaComb = cantNumComb.toFixed(2).replace(".", ",") + " €";
 
+      const fechaInputIso = document.getElementById("comb-fecha").value; // Formato YYYY-MM-DD del input date
+      let fechaFormateadaComb = fechaInputIso;
+      if (fechaInputIso && fechaInputIso.includes("-")) {
+        const [y, m, d] = fechaInputIso.split("-");
+        fechaFormateadaComb = `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
+      }
+
       const payload = {
         token: tokenActual,
         hoja: "GASOLINA",
@@ -9952,7 +9959,7 @@
         ano: document.getElementById("comb-ano").value,
         mes: document.getElementById("comb-mes").value,
         dia: document.getElementById("comb-dia-semana").value,
-        fechaPago: document.getElementById("comb-fecha").value,
+        fechaPago: fechaFormateadaComb,
         pagado: "SI"
       };
 
