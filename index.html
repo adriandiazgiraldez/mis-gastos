@@ -9869,13 +9869,18 @@
       btn.disabled = true;
       btn.textContent = "Guardando...";
 
+      const cantNumComb = parseFloat(document.getElementById("comb-cantidad").value) || 0;
+      const cantFormateadaComb = cantNumComb.toFixed(2).replace(".", ",") + " €";
+
       const payload = {
         token: tokenActual,
         hoja: "GASOLINA",
         action: "add",
-        cantidad: document.getElementById("comb-cantidad").value,
+        cantidad: cantFormateadaComb,
+        vehiculo: vehiculo,
         concepto: vehiculo,
         empresa: combustible,
+        combustible: combustible,
         ano: document.getElementById("comb-ano").value,
         mes: document.getElementById("comb-mes").value,
         dia: document.getElementById("comb-dia-semana").value,
