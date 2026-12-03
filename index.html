@@ -273,6 +273,16 @@
         font-size: 13px !important;
       }
 
+      /* Igualar dimensiones de todas las casillas de fecha en iOS para que no se salgan */
+      input[type="date"] {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+      }
+
       /* Espacio inferior en todas las secciones para que el botón '+' no tape el último registro */
       #app-principal main {
         padding-bottom: 88px !important;
@@ -1278,17 +1288,19 @@
           </div>
 
           <!-- Selector conmutador estilo cápsula -->
-          <div class="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-xl text-center">
-            <label class="cursor-pointer">
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-xl text-center">
+            <label class="cursor-pointer min-w-0">
               <input type="radio" name="finalizacion-tipo-modo" id="radio-sin-fin" value="sin_fin" checked onchange="cambiarModoFinalizacion(this.value)" class="sr-only peer">
-              <div class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-indigo-600 peer-checked:shadow-2xs transition">
-                <i class="fa-solid fa-infinity mr-1"></i>Sin fin (continuo)
+              <div class="py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-indigo-600 peer-checked:shadow-2xs transition truncate flex items-center justify-center gap-1">
+                <i class="fa-solid fa-infinity shrink-0"></i>
+                <span class="truncate">Sin fin (continuo)</span>
               </div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer min-w-0">
               <input type="radio" name="finalizacion-tipo-modo" id="radio-con-fin" value="con_fin" onchange="cambiarModoFinalizacion(this.value)" class="sr-only peer">
-              <div class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-indigo-600 peer-checked:shadow-2xs transition">
-                <i class="fa-regular fa-calendar-check mr-1"></i>Tiene fin / Rango
+              <div class="py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-indigo-600 peer-checked:shadow-2xs transition truncate flex items-center justify-center gap-1">
+                <i class="fa-regular fa-calendar-check shrink-0"></i>
+                <span class="truncate">Tiene fin / Rango</span>
               </div>
             </label>
           </div>
