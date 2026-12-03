@@ -2308,11 +2308,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div class="min-w-0">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Día de la Semana</label>
-            <input type="text" id="comb-dia-semana" readonly class="w-full min-w-0 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-500 font-medium">
+            <input type="text" id="comb-dia-semana" readonly class="w-full min-w-0 box-border bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-500 font-medium">
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 overflow-hidden">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha *</label>
-            <input type="date" id="comb-fecha" onchange="actualizarFechaCombustible()" required class="w-full min-w-0 max-w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400">
+            <input type="date" id="comb-fecha" onchange="actualizarFechaCombustible()" required class="w-full min-w-0 max-w-full box-border appearance-none bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400">
           </div>
         </div>
 
@@ -2325,7 +2325,7 @@
             </button>
           </div>
           <input type="hidden" id="comb-vehiculo" required>
-          <div id="comb-lista-vehiculos" class="grid grid-cols-2 gap-2.5 sm:gap-2"></div>
+          <div id="comb-lista-vehiculos" class="grid grid-cols-3 gap-2"></div>
         </div>
 
         <!-- Combustible -->
@@ -9836,6 +9836,21 @@
       if (typeof navigator !== "undefined" && navigator.vibrate) {
         try { navigator.vibrate(15); } catch (e) {}
       }
+      // Soporte háptico nativo en iPhone (iOS 17.4+ mediante switch nativo)
+      try {
+        let lbl = document.getElementById("ios-haptic-label");
+        if (!lbl) {
+          lbl = document.createElement("label");
+          lbl.id = "ios-haptic-label";
+          lbl.style.cssText = "position:fixed;opacity:0;pointer-events:none;width:0;height:0;overflow:hidden;";
+          const chk = document.createElement("input");
+          chk.type = "checkbox";
+          chk.setAttribute("switch", "");
+          lbl.appendChild(chk);
+          document.body.appendChild(lbl);
+        }
+        lbl.click();
+      } catch (e) {}
     }
 
     function ajustarCantidadComb(delta) {
