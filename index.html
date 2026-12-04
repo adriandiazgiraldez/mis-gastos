@@ -2198,18 +2198,18 @@
 <!-- ==================== POPUP CENTRADO SELECTOR RÁPIDO MES Y AÑO ==================== -->
   <div id="modal-selector-rapido-cal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[95] hidden flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-150">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
-        <h3 class="text-sm font-bold text-slate-900">Seleccionar Mes y Año</h3>
-        <button type="button" onclick="cerrarModalSelectorRapidoFecha()" class="w-7 h-7 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs font-bold transition active:scale-90">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <h3 class="text-base font-bold text-slate-900">Seleccionar Mes y Año</h3>
+        <button type="button" onclick="cerrarModalSelectorRapidoFecha()" class="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-sm font-bold transition active:scale-90">
           ✕
         </button>
       </div>
 
-      <div class="p-5 space-y-3.5 text-xs">
-        <div class="grid grid-cols-2 gap-3">
+      <div class="p-6 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3.5">
           <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Mes</label>
-            <select id="sel-rapido-cal-mes" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-500 transition">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Mes</label>
+            <select id="sel-rapido-cal-mes" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-500 transition">
               <option value="0">Enero</option>
               <option value="1">Febrero</option>
               <option value="2">Marzo</option>
@@ -2225,14 +2225,14 @@
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Año</label>
-            <input type="number" id="sel-rapido-cal-ano" min="2000" max="2100" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-500 transition">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Año</label>
+            <input type="number" id="sel-rapido-cal-ano" min="2000" max="2100" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-500 transition">
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="cerrarModalSelectorRapidoFecha()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-          <button type="button" onclick="aplicarSelectorRapidoFecha()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 transition shadow-xs active:scale-95">Ir</button>
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button type="button" onclick="cerrarModalSelectorRapidoFecha()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+          <button type="button" onclick="aplicarSelectorRapidoFecha()" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition shadow-xs active:scale-95">Ir</button>
         </div>
       </div>
     </div>
@@ -2240,43 +2240,43 @@
   <div id="modal-calendario-gastos" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[85] hidden flex items-center justify-center p-0 sm:p-4">
     <div class="w-full h-full sm:h-[94vh] max-w-6xl bg-[#f2f2f7] text-slate-900 sm:rounded-3xl border-0 sm:border sm:border-slate-300 shadow-2xl flex flex-col overflow-hidden">
       <!-- Cabecera estilo iOS con Navegación, Lupa, Vistas y Cerrar -->
-      <div class="px-3.5 sm:px-6 py-2.5 bg-white/95 backdrop-blur-md border-b border-slate-200/90 flex flex-col gap-2 shrink-0">
+      <div class="px-4 sm:px-6 py-3 bg-white/95 backdrop-blur-md border-b border-slate-200/90 flex flex-col gap-2.5 shrink-0">
         <!-- Fila 1: Logo, Navegación de Fecha, Buscador y Botón Cerrar -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <button type="button" onclick="navegarMesCalModal(-1)" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs transition active:scale-90">‹</button>
-            <span id="cal-modal-mes-ano" ondblclick="abrirModalSelectorRapidoFecha()" title="Doble clic para saltar a mes y año" class="text-xs sm:text-sm font-bold text-slate-900 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer text-center uppercase tracking-wide select-none truncate transition"></span>
-            <button type="button" onclick="navegarMesCalModal(1)" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs transition active:scale-90">›</button>
+            <button type="button" onclick="navegarMesCalModal(-1)" class="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-base sm:text-sm transition active:scale-90 shadow-2xs">‹</button>
+            <span id="cal-modal-mes-ano" ondblclick="abrirModalSelectorRapidoFecha()" title="Doble clic para saltar a mes y año" class="text-sm sm:text-base font-extrabold text-slate-900 px-2.5 py-1 rounded-xl hover:bg-slate-100 cursor-pointer text-center uppercase tracking-wide select-none truncate transition"></span>
+            <button type="button" onclick="navegarMesCalModal(1)" class="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-base sm:text-sm transition active:scale-90 shadow-2xs">›</button>
           </div>
 
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-2 shrink-0">
             <!-- Botón Lupa Buscador -->
-            <button type="button" onclick="toggleBuscadorCalModal()" title="Buscar en calendario" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition active:scale-90">
-              <i class="fa-solid fa-magnifying-glass text-xs"></i>
+            <button type="button" onclick="toggleBuscadorCalModal()" title="Buscar en calendario" class="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition active:scale-90 shadow-2xs">
+              <i class="fa-solid fa-magnifying-glass text-sm sm:text-xs"></i>
             </button>
             <!-- Botón Cerrar -->
-            <button type="button" onclick="cerrarCalendarioMensualCompleto()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition active:scale-90">
-              <i class="fa-solid fa-xmark text-sm"></i>
+            <button type="button" onclick="cerrarCalendarioMensualCompleto()" class="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition active:scale-90 shadow-2xs">
+              <i class="fa-solid fa-xmark text-base sm:text-sm"></i>
             </button>
           </div>
         </div>
 
         <!-- Buscador Desplegable en Móvil/Web con botón 'X' para limpiar -->
-        <div id="cal-modal-buscador-box" class="hidden relative w-full pt-0.5 pb-1">
-          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-400"></i>
-          <input type="text" id="cal-modal-input-search" oninput="actualizarInputBuscadorCalModal(this.value)" placeholder="Buscar gasto por concepto o empresa…" class="w-full bg-slate-100 border border-slate-200 rounded-full pl-8 pr-8 py-1.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-400 transition" autocomplete="off">
-          <button type="button" id="btn-limpiar-search-cal" onclick="limpiarBuscadorCalModal()" title="Limpiar búsqueda" class="hidden absolute right-2.5 top-2 w-5 h-5 rounded-full bg-slate-300 hover:bg-slate-400 text-slate-600 flex items-center justify-center transition active:scale-90">
-            <i class="fa-solid fa-xmark text-[11px]"></i>
+        <div id="cal-modal-buscador-box" class="hidden relative w-full pt-1 pb-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-sm sm:text-xs text-slate-400"></i>
+          <input type="text" id="cal-modal-input-search" oninput="actualizarInputBuscadorCalModal(this.value)" placeholder="Buscar gasto por concepto o empresa…" class="w-full bg-slate-100 border border-slate-200 rounded-full pl-10 pr-10 py-2 sm:py-1.5 text-sm sm:text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-400 transition" autocomplete="off">
+          <button type="button" id="btn-limpiar-search-cal" onclick="limpiarBuscadorCalModal()" title="Limpiar búsqueda" class="hidden absolute right-3 top-2.5 w-6 h-6 rounded-full bg-slate-300 hover:bg-slate-400 text-slate-700 flex items-center justify-center transition active:scale-90">
+            <i class="fa-solid fa-xmark text-xs"></i>
           </button>
         </div>
 
         <!-- Fila 2: Pestañas de Vista iOS (Agenda, Día, Mes, Año, Hoy) -->
-        <div class="w-full flex items-center bg-slate-200/70 p-0.5 rounded-xl text-center select-none text-[11px] sm:text-xs font-semibold text-slate-600">
-          <button type="button" onclick="cambiarVistaCalModal('agenda')" id="tab-cal-agenda" class="flex-1 py-1.5 rounded-lg transition">Agenda</button>
-          <button type="button" onclick="cambiarVistaCalModal('dia')" id="tab-cal-dia" class="flex-1 py-1.5 rounded-lg transition">Día</button>
-          <button type="button" onclick="cambiarVistaCalModal('mes')" id="tab-cal-mes" class="flex-1 py-1.5 rounded-lg transition bg-white text-slate-900 font-bold shadow-2xs">Mes</button>
-          <button type="button" onclick="cambiarVistaCalModal('ano')" id="tab-cal-ano" class="flex-1 py-1.5 rounded-lg transition">Año</button>
-          <button type="button" onclick="irHoyCalModal()" class="flex-1 py-1.5 rounded-lg text-indigo-600 font-bold transition hover:bg-white/50">Hoy</button>
+        <div class="w-full flex items-center bg-slate-200/80 p-1 rounded-2xl text-center select-none text-xs sm:text-xs font-bold text-slate-600">
+          <button type="button" onclick="cambiarVistaCalModal('agenda')" id="tab-cal-agenda" class="flex-1 py-2 sm:py-1.5 rounded-xl transition">Agenda</button>
+          <button type="button" onclick="cambiarVistaCalModal('dia')" id="tab-cal-dia" class="flex-1 py-2 sm:py-1.5 rounded-xl transition">Día</button>
+          <button type="button" onclick="cambiarVistaCalModal('mes')" id="tab-cal-mes" class="flex-1 py-2 sm:py-1.5 rounded-xl transition bg-white text-slate-900 font-bold shadow-2xs">Mes</button>
+          <button type="button" onclick="cambiarVistaCalModal('ano')" id="tab-cal-ano" class="flex-1 py-2 sm:py-1.5 rounded-xl transition">Año</button>
+          <button type="button" onclick="irHoyCalModal()" class="flex-1 py-2 sm:py-1.5 rounded-xl text-indigo-600 font-extrabold transition hover:bg-white/50">Hoy</button>
         </div>
       </div>
 
@@ -5751,47 +5751,22 @@ function abrirModalSelectorRapidoFecha() {
         const concepto = idxConcepto !== -1 ? (f[idxConcepto] || "").toString().trim() : "";
         const empresa = idxEmpresa !== -1 ? (f[idxEmpresa] || "").toString().trim() : "";
         const cant = parseC(f);
-        const esPag = idxPagado !== -1 && (f[idxPagado] || "").toString().trim().toUpperCase() === "SI";// Helper para renderizar tarjetas con su franja gruesa de color a la izquierda
-      const renderTarjetaGastoModal = (f) => {
-        const idFila = idxId !== -1 ? f[idxId] : "";
-        const concepto = idxConcepto !== -1 ? (f[idxConcepto] || "").toString().trim() : "";
-        const empresa = idxEmpresa !== -1 ? (f[idxEmpresa] || "").toString().trim() : "";
-        const cant = parseC(f);
         const esPag = idxPagado !== -1 && (f[idxPagado] || "").toString().trim().toUpperCase() === "SI";
         const colorFranja = obtenerColorFranjaTarjeta(f);
 
         return `
-          <div onclick="abrirDetalleGasto('${idFila}');" class="p-3 rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div onclick="abrirDetalleGasto('${idFila}');" class="p-3.5 sm:p-3 rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
               <!-- Franja vertical gruesa de la etiqueta -->
-              <span class="w-1.5 h-9 rounded-full ${colorFranja} shrink-0"></span>
+              <span class="w-2 h-10 rounded-full ${colorFranja} shrink-0"></span>
               <div class="min-w-0 flex-1">
-                <h5 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${concepto}</h5>
-                ${empresa ? `<p class="text-[11px] text-slate-500 truncate font-medium">${empresa}</p>` : ''}
+                <h5 class="text-sm sm:text-[13px] font-bold text-slate-900 truncate">${concepto}</h5>
+                ${empresa ? `<p class="text-xs sm:text-[11px] text-slate-500 truncate font-medium mt-0.5">${empresa}</p>` : ''}
               </div>
             </div>
-            <div class="text-right shrink-0">
-              <span class="text-xs sm:text-sm font-bold ${esPag ? 'text-emerald-600' : 'text-rose-600'}">-${fmtE(cant)}</span>
-              <span class="block text-[9px] uppercase tracking-wider font-bold ${esPag ? 'text-emerald-700' : 'text-slate-400'}">${esPag ? 'Pagado' : 'Pendiente'}</span>
-            </div>
-          </div>
-        `;
-      };
-        const colorFranja = obtenerColorFranjaTarjeta(f);
-
-        return `
-          <div onclick="cerrarCalendarioMensualCompleto(); abrirDetalleGasto('${idFila}');" class="p-3 rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <!-- Franja vertical gruesa de la etiqueta -->
-              <span class="w-1.5 h-9 rounded-full ${colorFranja} shrink-0"></span>
-              <div class="min-w-0 flex-1">
-                <h5 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${concepto}</h5>
-                ${empresa ? `<p class="text-[11px] text-slate-500 truncate font-medium">${empresa}</p>` : ''}
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="text-xs sm:text-sm font-bold ${esPag ? 'text-emerald-600' : 'text-rose-600'}">-${fmtE(cant)}</span>
-              <span class="block text-[9px] uppercase tracking-wider font-bold ${esPag ? 'text-emerald-700' : 'text-slate-400'}">${esPag ? 'Pagado' : 'Pendiente'}</span>
+            <div class="text-right shrink-0 pl-2">
+              <span class="text-sm sm:text-sm font-extrabold ${esPag ? 'text-emerald-600' : 'text-rose-600'}">-${fmtE(cant)}</span>
+              <span class="block text-[10px] sm:text-[9px] uppercase tracking-wider font-bold ${esPag ? 'text-emerald-700' : 'text-slate-400'} mt-0.5">${esPag ? 'Pagado' : 'Pendiente'}</span>
             </div>
           </div>
         `;
@@ -6001,19 +5976,19 @@ function abrirModalSelectorRapidoFecha() {
       }
       htmlDesktop += `</div></div>`;
 
-      // 2. MÓVIL (Cuadrícula compacta + Círculos rojos + Tarjeta con franja de color)
+      // 2. MÓVIL (Cuadrícula amplia + Círculos rojos + Tarjeta con franja de color)
       if (!calModalDiaSeleccionadoMovil || calModalDiaSeleccionadoMovil > diasEnMes) {
         calModalDiaSeleccionadoMovil = esMesHoy ? diaHoyNum : 1;
       }
 
       let htmlMobile = `
-        <div class="block md:hidden flex flex-col h-full space-y-3 pb-2">
-          <div class="bg-white border border-slate-200/90 rounded-2xl p-2.5 shadow-2xs shrink-0">
-            <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-1">
+        <div class="block md:hidden flex flex-col h-full space-y-3.5 pb-2">
+          <div class="bg-white border border-slate-200/90 rounded-3xl p-3.5 shadow-2xs shrink-0">
+            <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 mb-2">
               <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div>
               <div class="text-rose-500">S</div><div class="text-rose-500">D</div>
             </div>
-            <div class="grid grid-cols-7 gap-y-1 text-center">
+            <div class="grid grid-cols-7 gap-y-2 text-center">
       `;
 
       for (let i = 0; i < startOffset; i++) {
@@ -6038,12 +6013,12 @@ function abrirModalSelectorRapidoFecha() {
 
         const rotuloDiaMobile = formatearNumeroDiaVisual(d);
         const esCompuesto = rotuloDiaMobile.includes("/");
-        const estiloAncho = esCompuesto ? "w-11 h-7 rounded-full text-[10px]" : "w-8 h-8 rounded-full text-xs";
+        const estiloAncho = esCompuesto ? "w-[50px] h-[35px] rounded-full text-xs font-bold" : "w-[38px] h-[38px] rounded-full text-sm";
 
         htmlMobile += `
-          <button type="button" onclick="calModalDiaSeleccionadoMovil = ${d}; renderizarCalendarioModal();" class="relative ${estiloAncho} mx-auto flex flex-col items-center justify-center font-semibold transition ${clasesBtn}">
+          <button type="button" onclick="calModalDiaSeleccionadoMovil = ${d}; renderizarCalendarioModal();" class="relative ${estiloAncho} mx-auto flex flex-col items-center justify-center font-bold transition ${clasesBtn}">
             <span class="leading-none whitespace-nowrap">${rotuloDiaMobile}</span>
-            ${tieneGastos ? `<span class="absolute bottom-0.5 w-1 h-1 rounded-full ${esSel || esHoy ? 'bg-amber-300' : 'bg-rose-500'}"></span>` : ''}
+            ${tieneGastos ? `<span class="absolute bottom-1 w-1.5 h-1.5 rounded-full ${esSel || esHoy ? 'bg-amber-300' : 'bg-rose-500'}"></span>` : ''}
           </button>
         `;
       }
@@ -6062,12 +6037,12 @@ function abrirModalSelectorRapidoFecha() {
       });
 
       htmlMobile += `
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs space-y-2.5 flex-1 flex flex-col min-h-0">
-          <div class="flex items-center justify-between pb-2 border-b border-slate-100 shrink-0">
-            <span class="text-xs font-bold text-slate-800">Día ${formatearNumeroDiaVisual(calModalDiaSeleccionadoMovil)} de ${mesTexto.toLowerCase()}</span>
-            <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-lg">-${fmtE(totalDiaSel)}</span>
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-4 shadow-2xs space-y-3 flex-1 flex flex-col min-h-0">
+          <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 shrink-0">
+            <span class="text-sm font-bold text-slate-900">Día ${formatearNumeroDiaVisual(calModalDiaSeleccionadoMovil)} de ${mesTexto.toLowerCase()}</span>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-900 bg-slate-100 px-3 py-1 rounded-xl">-${fmtE(totalDiaSel)}</span>
           </div>
-          <div class="space-y-2 overflow-y-auto flex-1 min-h-0 pr-0.5">
+          <div class="space-y-2.5 overflow-y-auto flex-1 min-h-0 pr-0.5">
       `;
 
       if (gastosDiaSel.length === 0) {
