@@ -394,6 +394,14 @@
       }
     }
     .oculto { display: none !important; }
+    @keyframes parpadeoAlerta {
+      0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { border-color: #fca5a5; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.15); }
+    }
+    .tarjeta-vence-hoy {
+      animation: parpadeoAlerta 1.6s infinite ease-in-out;
+      border-width: 2px !important;
+    }
     /* Contorno uniforme #BDBDBD en todas las tarjetas respetando etiquetas de color */
     #app-principal main .bg-white[class*="rounded-2xl"],
     #app-principal main .bg-white[class*="rounded-xl"],
@@ -4579,8 +4587,12 @@
               const textoSubtitulo = empVal || tagPeriodicidad;
               const colorCantidadIndividual = esPagados ? "text-emerald-700" : "text-rose-600";
 
+              const infoFecFila = obtenerInfoFechaFila(fila);
+              const esVenceHoyFila = !esPagados && esMesYAnioActual && (infoFecFila.dia === diaHoyNumero);
+              const claseAlertaHoy = esVenceHoyFila ? "tarjeta-vence-hoy bg-rose-50/40" : "border-slate-400";
+
               bloque += `
-                <div onclick="abrirDetalleGasto('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-400 shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2.5 sm:gap-3 ${claseBorde}">
+                <div onclick="abrirDetalleGasto('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border ${claseAlertaHoy} shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2.5 sm:gap-3 ${claseBorde}">
                   <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
                     <div class="w-10 h-10 rounded-full ${paletaCirculo} flex items-center justify-center shrink-0 border border-slate-200/60 shadow-2xs overflow-hidden">
                       ${obtenerFaviconImgOIcon(empVal || conceptoVal, conceptoVal, null, fila)}
