@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -30,6 +31,7 @@
       #modal-mantenimiento,
       #modal-seguro,
       #modal-ingreso,
+      #modal-filtros-ingresos,
       #modal-vehiculos {
         padding: 0 !important;
       }
@@ -40,6 +42,7 @@
       #modal-mantenimiento > div,
       #modal-seguro > div,
       #modal-ingreso > div,
+      #modal-filtros-ingresos > div,
       #modal-vehiculos > div {
         width: 100vw !important;
         max-width: 100vw !important;
@@ -56,6 +59,7 @@
       #modal-mantenimiento > div > div:first-child,
       #modal-seguro > div > div:first-child,
       #modal-ingreso > div > div:first-child,
+      #modal-filtros-ingresos > div > div:first-child,
       #modal-vehiculos > div > div:first-child {
         padding: 16px 20px !important;
       }
@@ -66,6 +70,7 @@
       #modal-mantenimiento h3,
       #modal-seguro h3,
       #modal-ingreso h3,
+      #modal-filtros-ingresos h3,
       #modal-vehiculos h3 {
         font-size: 17px !important;
       }
@@ -91,6 +96,8 @@
       #modal-ingreso input:not([type="checkbox"]):not([type="radio"]),
       #modal-ingreso select,
       #modal-ingreso textarea,
+      #modal-filtros-ingresos input:not([type="checkbox"]):not([type="radio"]),
+      #modal-filtros-ingresos select,
       #modal-popup-eci input,
       #modal-renovar-seguro input,
       #modal-vehiculos input,
@@ -313,6 +320,8 @@
       #modal-ingreso select,
       #modal-ingreso textarea,
       #modal-ingreso label:has(input[type="file"]),
+      #modal-filtros-ingresos input:not([type="checkbox"]):not([type="radio"]),
+      #modal-filtros-ingresos select,
       #modal-vehiculos input,
       #modal-vehiculos select,
       #modal-popup-eci input,
@@ -692,6 +701,16 @@
                   <option value="">Todos</option>
                 </select>
 
+                <button type="button" onclick="abrirModalFiltrosIngresos()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 shadow-xs">
+                  <i class="fa-solid fa-sliders text-[11px]"></i>
+                  <span>Filtrar</span>
+                </button>
+
+                <button type="button" onclick="abrirModalDescargarPdfsIngresos()" id="btn-descargar-pdfs-ingresos" title="Descargar PDFs adjuntos" class="hidden inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 shadow-xs">
+                  <i class="fa-solid fa-file-arrow-down text-[11px]"></i>
+                  <span class="hidden sm:inline">PDFs</span>
+                </button>
+
                 <button type="button" onclick="limpiarFiltrosIngresos()" id="btn-limpiar-ingresos" title="Limpiar filtros" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95">
                   <i class="fa-solid fa-arrow-rotate-left"></i>
                   <span>Limpiar</span>
@@ -704,13 +723,19 @@
             </div>
 
             <!-- Barra de navegación Mes / Año -->
-            <div class="py-2 px-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-center gap-3">
-              <button type="button" onclick="navegarMesIngresos(-1)" title="Mes anterior" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
-                <i class="fa-solid fa-chevron-left text-xs font-bold"></i>
-              </button>
-              <div id="titulo-mes-ano-ingresos" class="text-xs font-bold uppercase tracking-wider text-slate-700 select-none"></div>
-              <button type="button" onclick="navegarMesIngresos(1)" title="Mes siguiente" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
-                <i class="fa-solid fa-chevron-right text-xs font-bold"></i>
+            <div class="py-2 px-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between sm:justify-center relative gap-3">
+              <div class="flex items-center justify-center gap-3 mx-auto">
+                <button type="button" onclick="navegarMesIngresos(-1)" title="Mes anterior" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
+                  <i class="fa-solid fa-chevron-left text-xs font-bold"></i>
+                </button>
+                <div id="titulo-mes-ano-ingresos" class="text-xs font-bold uppercase tracking-wider text-slate-700 select-none"></div>
+                <button type="button" onclick="navegarMesIngresos(1)" title="Mes siguiente" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
+                  <i class="fa-solid fa-chevron-right text-xs font-bold"></i>
+                </button>
+              </div>
+              <button type="button" id="btn-orden-ingresos" onclick="conmutarOrdenIngresos()" title="Cambiar orden: más reciente / más antiguo" class="sm:absolute sm:right-4 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition active:scale-95">
+                <i id="icono-orden-ingresos" class="fa-solid fa-arrow-down-wide-short text-emerald-600 text-[11px]"></i>
+                <span id="texto-orden-ingresos" class="hidden sm:inline text-[11px]">Más recientes</span>
               </button>
             </div>
 
@@ -3014,30 +3039,53 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de Ingreso *</label>
-            <input type="text" id="ing-tipo" required autocomplete="off"
-              onfocus="mostrarDropdownTiposIngreso()" oninput="filtrarDropdownTiposIngreso()"
-              placeholder="Ej. Nómina, Venta, Extra..."
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <div class="relative">
+              <input type="text" id="ing-tipo" required autocomplete="off"
+                onfocus="mostrarDropdownTiposIngreso(true)" oninput="filtrarDropdownTiposIngreso()"
+                placeholder="Ej. Nómina, Venta, Extra..."
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-8 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="mostrarDropdownTiposIngreso(true)" tabindex="-1" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-chevron-down text-[10px]"></i>
+              </button>
+            </div>
             <div id="dropdown-ing-tipos" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
           <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Empresa / Origen *</label>
-            <input type="text" id="ing-empresa" required autocomplete="off"
-              onfocus="mostrarDropdownEmpresasIngreso()" oninput="filtrarDropdownEmpresasIngreso()"
-              placeholder="Ej. Ayuntamiento de Huelva, Otro..."
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <div class="relative">
+              <input type="text" id="ing-empresa" required autocomplete="off"
+                onfocus="mostrarDropdownEmpresasIngreso(true)" oninput="filtrarDropdownEmpresasIngreso()"
+                placeholder="Ej. Ayuntamiento de Huelva, Otro..."
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-8 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="mostrarDropdownEmpresasIngreso(true)" tabindex="-1" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-chevron-down text-[10px]"></i>
+              </button>
+            </div>
             <div id="dropdown-ing-empresas" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <!-- Deslizador de Usuario (ADRIÁN / PEPI) -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Usuario *</label>
+          <input type="hidden" id="ing-usuario" value="ADRIÁN">
+          <div class="relative grid grid-cols-2 bg-slate-100 border border-slate-200 rounded-2xl p-1 select-none">
+            <div id="ing-usuario-slider" class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm border border-slate-200/80 transition-transform duration-300 ease-out"></div>
+            <button type="button" onclick="seleccionarUsuarioIngreso('ADRIÁN')" id="btn-ing-usr-adrian" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-bold text-slate-900 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/adrian.png" alt="Adrián" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+              <span>ADRIÁN</span>
+            </button>
+            <button type="button" onclick="seleccionarUsuarioIngreso('PEPI')" id="btn-ing-usr-pepi" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-semibold text-slate-500 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/pepi.png" alt="Pepi" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+              <span>PEPI</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cantidad (€) *</label>
             <input type="number" step="0.01" inputmode="decimal" id="ing-cantidad" required placeholder="0,00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-700 focus:outline-none focus:border-slate-400 focus:bg-white">
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Usuario *</label>
-            <input type="text" id="ing-usuario" required placeholder="Ej. ADRIÁN, PEPI..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs uppercase focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha *</label>
@@ -3097,6 +3145,161 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL FILTROS AVANZADOS INGRESOS ==================== -->
+  <div id="modal-filtros-ingresos" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 w-full max-w-md max-h-[90dvh] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-slate-700 text-xs"></i>
+          <h3 class="text-sm font-bold text-slate-900">Filtros de Ingresos</h3>
+        </div>
+        <button type="button" onclick="cerrarModalFiltrosIngresos()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
+        <!-- Selector Usuario (ADRIÁN / PEPI) -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Usuario</label>
+          <div class="relative grid grid-cols-2 bg-slate-100 border border-slate-200 rounded-2xl p-1 select-none">
+            <div id="filtro-ing-usuario-slider" class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm border border-slate-200/80 transition-transform duration-300 ease-out"></div>
+            <button type="button" onclick="seleccionarUsuarioFiltroIngreso('ADRIÁN')" id="btn-filtro-ing-usr-adrian" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-bold text-slate-900 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/adrian.png" alt="Adrián" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+              <span>ADRIÁN</span>
+            </button>
+            <button type="button" onclick="seleccionarUsuarioFiltroIngreso('PEPI')" id="btn-filtro-ing-usr-pepi" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-semibold text-slate-500 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/pepi.png" alt="Pepi" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+              <span>PEPI</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tipo de ingreso y Empresa -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de ingreso</label>
+            <select id="filtro-ing-tipo" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Todos los tipos</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Empresa</label>
+            <select id="filtro-ing-empresa" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Todas las empresas</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Rango de Meses -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mes desde</label>
+            <select id="filtro-ing-mes-desde" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Cualquiera</option>
+              <option value="0">ENERO</option><option value="1">FEBRERO</option><option value="2">MARZO</option><option value="3">ABRIL</option>
+              <option value="4">MAYO</option><option value="5">JUNIO</option><option value="6">JULIO</option><option value="7">AGOSTO</option>
+              <option value="8">SEPTIEMBRE</option><option value="9">OCTUBRE</option><option value="10">NOVIEMBRE</option><option value="11">DICIEMBRE</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mes hasta</label>
+            <select id="filtro-ing-mes-hasta" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Cualquiera</option>
+              <option value="0">ENERO</option><option value="1">FEBRERO</option><option value="2">MARZO</option><option value="3">ABRIL</option>
+              <option value="4">MAYO</option><option value="5">JUNIO</option><option value="6">JULIO</option><option value="7">AGOSTO</option>
+              <option value="8">SEPTIEMBRE</option><option value="9">OCTUBRE</option><option value="10">NOVIEMBRE</option><option value="11">DICIEMBRE</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Rango de Años -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Año desde</label>
+            <select id="filtro-ing-ano-desde" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Cualquiera</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Año hasta</label>
+            <select id="filtro-ing-ano-hasta" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Cualquiera</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Rango de Fechas -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha desde</label>
+            <input type="date" id="filtro-ing-fecha-desde" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha hasta</label>
+            <input type="date" id="filtro-ing-fecha-hasta" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+        <button type="button" onclick="limpiarFiltrosIngresos(); cerrarModalFiltrosIngresos();" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold transition text-xs">Limpiar</button>
+        <button type="button" onclick="cerrarModalFiltrosIngresos()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition text-xs shadow-xs">Aplicar filtros</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DESCARGAR PDFs INGRESOS ==================== -->
+  <div id="modal-descargar-pdfs-ingresos" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[65] hidden flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-file-pdf text-rose-600 text-sm"></i>
+          <h3 class="text-sm font-bold text-slate-900">Descargar PDFs</h3>
+        </div>
+        <button type="button" onclick="cerrarModalDescargarPdfsIngresos()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 text-xs">
+        <p class="text-[11px] text-slate-500">Si hay 1 PDF se descargará directamente; si son varios, se empaquetarán en un archivo <strong>.zip</strong>.</p>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">¿Qué deseas descargar?</label>
+          <select id="pdf-ing-alcance" onchange="actualizarOpcionesDescargaPdfIng()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-400">
+            <option value="filtrados">Registros mostrados actualmente</option>
+            <option value="mes">Un mes en concreto</option>
+            <option value="ano">Todo un año</option>
+            <option value="todos">Todos los PDFs existentes</option>
+          </select>
+        </div>
+
+        <div id="pdf-ing-box-ano" class="hidden">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Año</label>
+          <select id="pdf-ing-sel-ano" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"></select>
+        </div>
+
+        <div id="pdf-ing-box-mes" class="hidden">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mes</label>
+          <select id="pdf-ing-sel-mes" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800">
+            <option>ENERO</option><option>FEBRERO</option><option>MARZO</option><option>ABRIL</option>
+            <option>MAYO</option><option>JUNIO</option><option>JULIO</option><option>AGOSTO</option>
+            <option>SEPTIEMBRE</option><option>OCTUBRE</option><option>NOVIEMBRE</option><option>DICIEMBRE</option>
+          </select>
+        </div>
+
+        <div id="pdf-ing-progreso" class="hidden text-[11px] font-semibold text-indigo-600 text-center py-1">
+          <i class="fa-solid fa-spinner fa-spin mr-1"></i> <span id="pdf-ing-progreso-texto">Preparando descarga...</span>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="cerrarModalDescargarPdfsIngresos()" class="flex-1 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+          <button type="button" id="btn-ejecutar-descarga-pdf-ing" onclick="ejecutarDescargaPdfsIngresos()" class="flex-1 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-xs">Descargar</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -11556,20 +11759,88 @@ function abrirModalSelectorRapidoFecha() {
     }
 
     /* ==================== DASHBOARD Y CRUD DE INGRESOS ==================== */
+    let ordenIngresosDescendente = true;
+    let filasIngresosFiltradasCache = [];
+
+    function conmutarOrdenIngresos() {
+      ordenIngresosDescendente = !ordenIngresosDescendente;
+      const icono = document.getElementById("icono-orden-ingresos");
+      const texto = document.getElementById("texto-orden-ingresos");
+      if (icono) {
+        icono.className = ordenIngresosDescendente
+          ? "fa-solid fa-arrow-down-wide-short text-emerald-600 text-[11px]"
+          : "fa-solid fa-arrow-up-wide-short text-emerald-600 text-[11px]";
+      }
+      if (texto) {
+        texto.textContent = ordenIngresosDescendente ? "Más recientes" : "Más antiguos";
+      }
+      filtrarTablaIngresos();
+    }
+
+    function seleccionarUsuarioFiltroIngreso(nombre) {
+      const val = (nombre || "ADRIÁN").toUpperCase().includes("PEPI") ? "PEPI" : "ADRIÁN";
+      const selUsr = document.getElementById("filtro-ing-usuario");
+      if (selUsr) selUsr.value = val;
+
+      const slider = document.getElementById("filtro-ing-usuario-slider");
+      const btnAdrian = document.getElementById("btn-filtro-ing-usr-adrian");
+      const btnPepi = document.getElementById("btn-filtro-ing-usr-pepi");
+      if (slider) {
+        slider.style.transform = val === "PEPI" ? "translateX(100%)" : "translateX(0%)";
+      }
+      if (btnAdrian && btnPepi) {
+        btnAdrian.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "ADRIÁN" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
+        btnPepi.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "PEPI" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
+      }
+      filtrarTablaIngresos();
+    }
+
+    function abrirModalFiltrosIngresos() {
+      const selUsr = document.getElementById("filtro-ing-usuario");
+      const usrActual = (selUsr && selUsr.value) ? selUsr.value : "ADRIÁN";
+      seleccionarUsuarioFiltroIngreso(usrActual);
+      document.getElementById("modal-filtros-ingresos").classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function cerrarModalFiltrosIngresos() {
+      document.getElementById("modal-filtros-ingresos").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
     function poblarSelectoresIngresos() {
       const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
       const idxUsr = headersSeccionActual.findIndex(h => h.toLowerCase().includes("usuario"));
+      const idxTipo = headersSeccionActual.findIndex(h => h.toLowerCase().includes("tipo"));
+      const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+
       const selAno = document.getElementById("filtro-ing-ano");
       const selMes = document.getElementById("filtro-ing-mes");
       const selUsr = document.getElementById("filtro-ing-usuario");
+      const selTipo = document.getElementById("filtro-ing-tipo");
+      const selEmp = document.getElementById("filtro-ing-empresa");
+      const selAnoDesde = document.getElementById("filtro-ing-ano-desde");
+      const selAnoHasta = document.getElementById("filtro-ing-ano-hasta");
 
-      if (selAno && idxAno !== -1) {
+      if (idxAno !== -1) {
         const anos = [...new Set(filasSeccionActual.map(f => (f[idxAno] || "").toString().trim()).filter(Boolean))].sort().reverse();
-        const valPrev = selAno.value;
-        selAno.innerHTML = `<option value="">Todos los años</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join("");
-        const ahoraAno = new Date().getFullYear().toString();
-        if (valPrev && anos.includes(valPrev)) selAno.value = valPrev;
-        else if (anos.includes(ahoraAno)) selAno.value = ahoraAno;
+        if (selAno) {
+          const valPrev = selAno.value;
+          selAno.innerHTML = `<option value="">Todos los años</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join("");
+          const ahoraAno = new Date().getFullYear().toString();
+          if (valPrev && anos.includes(valPrev)) selAno.value = valPrev;
+          else if (anos.includes(ahoraAno)) selAno.value = ahoraAno;
+        }
+        if (selAnoDesde) {
+          const prevD = selAnoDesde.value;
+          selAnoDesde.innerHTML = `<option value="">Cualquiera</option>` + [...anos].reverse().map(a => `<option value="${a}">${a}</option>`).join("");
+          if (prevD) selAnoDesde.value = prevD;
+        }
+        if (selAnoHasta) {
+          const prevH = selAnoHasta.value;
+          selAnoHasta.innerHTML = `<option value="">Cualquiera</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join("");
+          if (prevH) selAnoHasta.value = prevH;
+        }
       }
 
       if (selMes && !selMes.dataset.inicializado) {
@@ -11582,6 +11853,20 @@ function abrirModalSelectorRapidoFecha() {
         const valPrevU = selUsr.value;
         selUsr.innerHTML = `<option value="">Todos</option>` + usuarios.map(u => `<option value="${u}">${u}</option>`).join("");
         if (valPrevU) selUsr.value = valPrevU;
+      }
+
+      if (selTipo && idxTipo !== -1) {
+        const tipos = [...new Set(filasSeccionActual.map(f => (f[idxTipo] || "").toString().trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+        const prevT = selTipo.value;
+        selTipo.innerHTML = `<option value="">Todos los tipos</option>` + tipos.map(t => `<option value="${t}">${t}</option>`).join("");
+        if (prevT) selTipo.value = prevT;
+      }
+
+      if (selEmp && idxEmp !== -1) {
+        const emps = [...new Set(filasSeccionActual.map(f => (f[idxEmp] || "").toString().trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+        const prevE = selEmp.value;
+        selEmp.innerHTML = `<option value="">Todas las empresas</option>` + emps.map(e => `<option value="${e}">${e}</option>`).join("");
+        if (prevE) selEmp.value = prevE;
       }
     }
 
@@ -11620,6 +11905,10 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("filtro-ing-ano").value = ahora.getFullYear().toString();
       document.getElementById("filtro-ing-mes").value = MESES_LISTA[ahora.getMonth()];
       document.getElementById("filtro-ing-usuario").value = "";
+      ["filtro-ing-tipo", "filtro-ing-empresa", "filtro-ing-mes-desde", "filtro-ing-mes-hasta", "filtro-ing-ano-desde", "filtro-ing-ano-hasta", "filtro-ing-fecha-desde", "filtro-ing-fecha-hasta"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
       filtrarTablaIngresos();
     }
 
@@ -11628,15 +11917,34 @@ function abrirModalSelectorRapidoFecha() {
       const ano = document.getElementById("filtro-ing-ano")?.value || "";
       const mes = document.getElementById("filtro-ing-mes")?.value || "";
       const usr = document.getElementById("filtro-ing-usuario")?.value || "";
+      const tipoSel = document.getElementById("filtro-ing-tipo")?.value || "";
+      const empSel = document.getElementById("filtro-ing-empresa")?.value || "";
+      const mesDesde = document.getElementById("filtro-ing-mes-desde")?.value || "";
+      const mesHasta = document.getElementById("filtro-ing-mes-hasta")?.value || "";
+      const anoDesde = document.getElementById("filtro-ing-ano-desde")?.value || "";
+      const anoHasta = document.getElementById("filtro-ing-ano-hasta")?.value || "";
+      const fechaDesde = document.getElementById("filtro-ing-fecha-desde")?.value || "";
+      const fechaHasta = document.getElementById("filtro-ing-fecha-hasta")?.value || "";
+
+      const hayRangoMeses = mesDesde !== "" || mesHasta !== "";
+      const hayRangoAnos = anoDesde !== "" || anoHasta !== "";
+      const hayRangoFechas = fechaDesde !== "" || fechaHasta !== "";
+      const hayFiltroTipoOEmp = tipoSel !== "" || empSel !== "";
 
       const tituloEl = document.getElementById("titulo-mes-ano-ingresos");
       if (tituloEl) {
-        tituloEl.textContent = q ? "RESULTADOS EN TODOS LOS AÑOS" : `${mes || "TODOS LOS MESES"} ${ano || "TODOS LOS AÑOS"}`.trim();
+        if (q) tituloEl.textContent = "RESULTADOS EN TODOS LOS AÑOS";
+        else if (hayRangoFechas || hayRangoAnos || hayRangoMeses || hayFiltroTipoOEmp) tituloEl.textContent = "FILTRO PERSONALIZADO";
+        else tituloEl.textContent = `${mes || "TODOS LOS MESES"} ${ano || "TODOS LOS AÑOS"}`.trim();
       }
 
       const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
       const idxMes = headersSeccionActual.findIndex(h => h.toLowerCase().includes("mes"));
       const idxUsr = headersSeccionActual.findIndex(h => h.toLowerCase().includes("usuario"));
+      const idxTipo = headersSeccionActual.findIndex(h => h.toLowerCase().includes("tipo"));
+      const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxFecha = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fecha"));
+      const idxPdf = headersSeccionActual.findIndex(h => h.toLowerCase().includes("pdf"));
       const idxCant = headersSeccionActual.findIndex(h => h.toLowerCase().includes("cantidad"));
 
       const parseCant = (f) => {
@@ -11645,15 +11953,57 @@ function abrirModalSelectorRapidoFecha() {
         return parseFloat(raw) || 0;
       };
 
+      const obtenerFechaIsoIng = (f) => {
+        const fRaw = idxFecha !== -1 ? (f[idxFecha] || "").toString().trim() : "";
+        if (!fRaw) return "";
+        if (fRaw.includes("/")) {
+          const p = fRaw.split("/");
+          if (p.length === 3) return `${p[2].padStart(4, "0")}-${p[1].padStart(2, "0")}-${p[0].padStart(2, "0")}`;
+        } else if (fRaw.includes("-")) {
+          const p = fRaw.split("-");
+          if (p.length === 3) return p[0].length === 4 ? fRaw : `${p[2].padStart(4, "0")}-${p[1].padStart(2, "0")}-${p[0].padStart(2, "0")}`;
+        }
+        return "";
+      };
+
       const filtradas = filasSeccionActual.filter(f => {
         if (q && !quitarAcentos(f.join(" ")).includes(q)) return false;
-        if (!q) {
-          if (ano && idxAno !== -1 && (f[idxAno] || "").toString().trim() !== ano) return false;
-          if (mes && idxMes !== -1 && (f[idxMes] || "").toString().trim().toUpperCase() !== mes) return false;
-        }
         if (usr && idxUsr !== -1 && (f[idxUsr] || "").toString().trim() !== usr) return false;
+        if (tipoSel && idxTipo !== -1 && (f[idxTipo] || "").toString().trim() !== tipoSel) return false;
+        if (empSel && idxEmp !== -1 && (f[idxEmp] || "").toString().trim() !== empSel) return false;
+
+        if (hayRangoFechas) {
+          const fIso = obtenerFechaIsoIng(f);
+          if (!fIso) return false;
+          if (fechaDesde && fIso < fechaDesde) return false;
+          if (fechaHasta && fIso > fechaHasta) return false;
+        } else if (!q) {
+          const aFila = idxAno !== -1 ? parseInt(f[idxAno], 10) : NaN;
+          const mFilaIdx = idxMes !== -1 ? MESES_LISTA.indexOf((f[idxMes] || "").toString().trim().toUpperCase()) : -1;
+
+          if (hayRangoAnos) {
+            if (isNaN(aFila)) return false;
+            if (anoDesde && aFila < parseInt(anoDesde, 10)) return false;
+            if (anoHasta && aFila > parseInt(anoHasta, 10)) return false;
+          } else if (!hayFiltroTipoOEmp && ano && idxAno !== -1 && (f[idxAno] || "").toString().trim() !== ano) {
+            return false;
+          }
+
+          if (hayRangoMeses) {
+            if (mFilaIdx === -1) return false;
+            if (mesDesde !== "" && mFilaIdx < parseInt(mesDesde, 10)) return false;
+            if (mesHasta !== "" && mFilaIdx > parseInt(mesHasta, 10)) return false;
+          } else if (!hayFiltroTipoOEmp && mes && idxMes !== -1 && (f[idxMes] || "").toString().trim().toUpperCase() !== mes) {
+            return false;
+          }
+        }
         return true;
       });
+
+      filasIngresosFiltradasCache = filtradas;
+      const hayAlgunPdf = idxPdf !== -1 && filasSeccionActual.some(f => (f[idxPdf] || "").toString().trim() !== "");
+      const btnPdf = document.getElementById("btn-descargar-pdfs-ingresos");
+      if (btnPdf) btnPdf.classList.toggle("hidden", !hayAlgunPdf);
 
       // KPIs
       const anoRef = ano || new Date().getFullYear().toString();
@@ -11833,8 +12183,8 @@ function abrirModalSelectorRapidoFecha() {
           mapaPorFecha[infoFec.clave].filas.push(fila);
         });
 
-        // Orden de fechas más recientes primero (descendente)
-        clavesFechas.sort((a, b) => b.localeCompare(a));
+        // Orden cronológico según selector (más recientes o más antiguos)
+        clavesFechas.sort((a, b) => ordenIngresosDescendente ? b.localeCompare(a) : a.localeCompare(b));
 
         let contadorSub = 0;
 
@@ -12007,7 +12357,7 @@ function abrirModalSelectorRapidoFecha() {
           document.getElementById("ing-tipo").value = getV("tipo");
           document.getElementById("ing-empresa").value = getV("empresa");
           document.getElementById("ing-cantidad").value = getV("cantidad").replace(/[€\s]/g, "").replace(",", ".");
-          document.getElementById("ing-usuario").value = getV("usuario");
+          seleccionarUsuarioIngreso(getV("usuario") || "ADRIÁN");
           document.getElementById("ing-mes").value = getV("mes").toUpperCase() || MESES_LISTA[new Date().getMonth()];
           document.getElementById("ing-ano").value = getV("año") || getV("ano") || new Date().getFullYear();
           document.getElementById("ing-dia-semana").value = getV("día") || getV("dia");
@@ -12034,7 +12384,7 @@ function abrirModalSelectorRapidoFecha() {
         document.getElementById("ing-tipo").value = "Nómina";
         document.getElementById("ing-empresa").value = "";
         document.getElementById("ing-cantidad").value = "";
-        document.getElementById("ing-usuario").value = "ADRIÁN";
+        seleccionarUsuarioIngreso("ADRIÁN");
         document.getElementById("ing-fecha").value = `${yyyy}-${mm}-${dd}`;
         document.getElementById("ing-notas").value = "";
         document.getElementById("ing-url-icono").value = "";
@@ -12089,17 +12439,32 @@ const MAPA_COLORES_TIPO_INGRESO = {
       }
     }
 
-    function mostrarDropdownTiposIngreso() {
-      filtrarDropdownTiposIngreso();
+    function seleccionarUsuarioIngreso(nombre) {
+      const val = (nombre || "ADRIÁN").toUpperCase().includes("PEPI") ? "PEPI" : "ADRIÁN";
+      document.getElementById("ing-usuario").value = val;
+      const slider = document.getElementById("ing-usuario-slider");
+      const btnAdrian = document.getElementById("btn-ing-usr-adrian");
+      const btnPepi = document.getElementById("btn-ing-usr-pepi");
+      if (slider) {
+        slider.style.transform = val === "PEPI" ? "translateX(100%)" : "translateX(0%)";
+      }
+      if (btnAdrian && btnPepi) {
+        btnAdrian.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "ADRIÁN" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
+        btnPepi.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "PEPI" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
+      }
+    }
+
+    function mostrarDropdownTiposIngreso(mostrarTodos = false) {
+      filtrarDropdownTiposIngreso(mostrarTodos);
       document.getElementById("dropdown-ing-tipos").classList.remove("hidden");
     }
 
-    function filtrarDropdownTiposIngreso() {
+    function filtrarDropdownTiposIngreso(mostrarTodos = false) {
       const idxTipo = headersSeccionActual.findIndex(h => h.toLowerCase().includes("tipo"));
       const dropdown = document.getElementById("dropdown-ing-tipos");
       if (idxTipo === -1 || !dropdown) return;
 
-      const filtro = (document.getElementById("ing-tipo").value || "").toLowerCase().trim();
+      const filtro = mostrarTodos ? "" : (document.getElementById("ing-tipo").value || "").toLowerCase().trim();
       const predefinidos = ["Nómina", "Paga Extra", "Venta", "Alquiler", "Intereses", "Dividendos", "Devolución", "Bizum", "Regalo"];
       const enHoja = filasSeccionActual.map(f => (f[idxTipo] || "").toString().trim()).filter(Boolean);
 
@@ -12145,17 +12510,17 @@ const MAPA_COLORES_TIPO_INGRESO = {
       aplicarColorPredeterminadoIngreso(valor);
     }
 
-    function mostrarDropdownEmpresasIngreso() {
-      filtrarDropdownEmpresasIngreso();
+    function mostrarDropdownEmpresasIngreso(mostrarTodos = false) {
+      filtrarDropdownEmpresasIngreso(mostrarTodos);
       document.getElementById("dropdown-ing-empresas").classList.remove("hidden");
     }
 
-    function filtrarDropdownEmpresasIngreso() {
+    function filtrarDropdownEmpresasIngreso(mostrarTodos = false) {
       const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
       const dropdown = document.getElementById("dropdown-ing-empresas");
       if (idxEmp === -1 || !dropdown) return;
 
-      const filtro = (document.getElementById("ing-empresa").value || "").toLowerCase().trim();
+      const filtro = mostrarTodos ? "" : (document.getElementById("ing-empresa").value || "").toLowerCase().trim();
       const unicas = [...new Set(filasSeccionActual.map(f => (f[idxEmp] || "").toString().trim()).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
 
@@ -12208,6 +12573,134 @@ const MAPA_COLORES_TIPO_INGRESO = {
         drpEmpMant.classList.add("hidden");
       }
     });
+
+    function abrirModalDescargarPdfsIngresos() {
+      const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+      const selAno = document.getElementById("pdf-ing-sel-ano");
+      const selMes = document.getElementById("pdf-ing-sel-mes");
+      if (selAno && idxAno !== -1) {
+        const anos = [...new Set(filasSeccionActual.map(f => (f[idxAno] || "").toString().trim()).filter(Boolean))].sort().reverse();
+        selAno.innerHTML = anos.map(a => `<option value="${a}">${a}</option>`).join("");
+        const anoAct = document.getElementById("filtro-ing-ano")?.value;
+        if (anoAct && anos.includes(anoAct)) selAno.value = anoAct;
+      }
+      if (selMes) {
+        const mesAct = document.getElementById("filtro-ing-mes")?.value;
+        if (mesAct) selMes.value = mesAct;
+      }
+      document.getElementById("pdf-ing-alcance").value = "filtrados";
+      actualizarOpcionesDescargaPdfIng();
+      document.getElementById("pdf-ing-progreso").classList.add("hidden");
+      document.getElementById("modal-descargar-pdfs-ingresos").classList.remove("hidden");
+    }
+
+    function cerrarModalDescargarPdfsIngresos() {
+      document.getElementById("modal-descargar-pdfs-ingresos").classList.add("hidden");
+    }
+
+    function actualizarOpcionesDescargaPdfIng() {
+      const alc = document.getElementById("pdf-ing-alcance").value;
+      document.getElementById("pdf-ing-box-ano").classList.toggle("hidden", alc !== "mes" && alc !== "ano");
+      document.getElementById("pdf-ing-box-mes").classList.toggle("hidden", alc !== "mes");
+    }
+
+    async function ejecutarDescargaPdfsIngresos() {
+      const alcance = document.getElementById("pdf-ing-alcance").value;
+      const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+      const idxMes = headersSeccionActual.findIndex(h => h.toLowerCase().includes("mes"));
+      const idxPdf = headersSeccionActual.findIndex(h => h.toLowerCase().includes("pdf"));
+      const idxTipo = headersSeccionActual.findIndex(h => h.toLowerCase().includes("tipo"));
+      const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxFecha = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fecha"));
+
+      if (idxPdf === -1) return;
+
+      let origen = filasIngresosFiltradasCache;
+      if (alcance === "todos") {
+        origen = filasSeccionActual;
+      } else if (alcance === "ano") {
+        const aSel = document.getElementById("pdf-ing-sel-ano").value;
+        origen = filasSeccionActual.filter(f => idxAno !== -1 && (f[idxAno] || "").toString().trim() === aSel);
+      } else if (alcance === "mes") {
+        const aSel = document.getElementById("pdf-ing-sel-ano").value;
+        const mSel = document.getElementById("pdf-ing-sel-mes").value;
+        origen = filasSeccionActual.filter(f =>
+          (idxAno === -1 || (f[idxAno] || "").toString().trim() === aSel) &&
+          (idxMes === -1 || (f[idxMes] || "").toString().trim().toUpperCase() === mSel)
+        );
+      }
+
+      const conPdf = origen.filter(f => (f[idxPdf] || "").toString().trim() !== "");
+      if (conPdf.length === 0) {
+        alert("No hay ningún PDF adjunto en la selección elegida.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-ejecutar-descarga-pdf-ing");
+      const prog = document.getElementById("pdf-ing-progreso");
+      const progTxt = document.getElementById("pdf-ing-progreso-texto");
+      btn.disabled = true;
+      prog.classList.remove("hidden");
+
+      try {
+        const archivosDescargados = [];
+        for (let i = 0; i < conPdf.length; i++) {
+          const f = conPdf[i];
+          progTxt.textContent = `Descargando ${i + 1} de ${conPdf.length}...`;
+          let valPdf = (f[idxPdf] || "").toString().trim();
+          let urlFinal = valPdf;
+          if (!valPdf.startsWith("http")) {
+            const resUrl = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&action=get_pdf&ruta=${encodeURIComponent(valPdf)}`);
+            const jUrl = await resUrl.json();
+            if (jUrl.status === "ok" && jUrl.url) urlFinal = jUrl.url;
+          }
+          const fileId = extraerFileIdDrive(urlFinal);
+          const emp = idxEmp !== -1 ? (f[idxEmp] || "").toString().trim() : "";
+          const tip = idxTipo !== -1 ? (f[idxTipo] || "Ingreso").toString().trim() : "Ingreso";
+          const fec = idxFecha !== -1 ? (f[idxFecha] || "").toString().replace(/\//g, "-") : "";
+          const nombreBase = `${fec ? fec + "_" : ""}${emp || tip}_${i + 1}`;
+          if (fileId) {
+            const datos = await obtenerArchivoBinarioVisor(fileId, nombreBase, "pdf");
+            if (datos && datos.blob) {
+              archivosDescargados.push({ nombre: datos.nombreFinal, blob: datos.blob });
+            }
+          }
+        }
+
+        if (archivosDescargados.length === 0) {
+          alert("No se pudieron descargar los archivos PDF.");
+          return;
+        }
+
+        if (archivosDescargados.length === 1) {
+          const a = document.createElement("a");
+          const urlBlob = URL.createObjectURL(archivosDescargados[0].blob);
+          a.href = urlBlob;
+          a.download = archivosDescargados[0].nombre;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(urlBlob); }, 2000);
+        } else {
+          progTxt.textContent = "Comprimiendo en ZIP...";
+          const zip = new JSZip();
+          archivosDescargados.forEach(item => zip.file(item.nombre, item.blob));
+          const zipBlob = await zip.generateAsync({ type: "blob" });
+          const a = document.createElement("a");
+          const urlZip = URL.createObjectURL(zipBlob);
+          a.href = urlZip;
+          a.download = `Ingresos_PDFs_${new Date().toISOString().slice(0, 10)}.zip`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(urlZip); }, 2000);
+        }
+        cerrarModalDescargarPdfsIngresos();
+      } catch (err) {
+        alert("Error al descargar PDFs: " + err.message);
+      } finally {
+        btn.disabled = false;
+        prog.classList.add("hidden");
+      }
+    }
 
     async function abrirPdfIngreso(valor) {
       if (!valor) return;
