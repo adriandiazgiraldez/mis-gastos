@@ -356,17 +356,28 @@
         -webkit-appearance: none !important;
       }
 
-      /* Menú lateral más grande y cómodo en móvil */
+      /* Menú lateral más grande, más ancho y sin puntos suspensivos en móvil */
+      #sidebar {
+        width: 85vw !important;
+        max-width: 340px !important;
+      }
+
+      #sidebar .sidebar-label {
+        overflow: visible !important;
+        text-overflow: clip !important;
+        white-space: nowrap !important;
+      }
+
       #sidebar .nav-btn,
       #sidebar #btn-cerrar-sesion {
-        font-size: 15px !important;
-        padding-top: 12px !important;
-        padding-bottom: 12px !important;
+        font-size: 17px !important;
+        padding-top: 13px !important;
+        padding-bottom: 13px !important;
       }
 
       #sidebar .nav-btn i,
       #sidebar #btn-cerrar-sesion i {
-        font-size: 16px !important;
+        font-size: 18px !important;
       }
 
       /* Botones Limpiar y Aplicar filtros de Filtros de Ingresos más grandes en móvil */
@@ -3258,6 +3269,10 @@
             <input type="date" id="filtro-ing-fecha-hasta" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
           </div>
         </div>
+      </div>
+
+      <div id="resumen-conteo-filtros-ingresos" class="px-5 py-2.5 bg-indigo-50/80 border-t border-indigo-100 text-xs font-medium text-indigo-900 text-center">
+        Tiene <strong>0</strong> registros en la base de datos
       </div>
 
       <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
@@ -12063,6 +12078,12 @@ function abrirModalSelectorRapidoFecha() {
       });
 
       filasIngresosFiltradasCache = filtradas;
+      const elConteoModalIng = document.getElementById("resumen-conteo-filtros-ingresos");
+      if (elConteoModalIng) {
+        const tipoTexto = tipoSel ? `${tipoSel}${filtradas.length === 1 ? "" : "s"}` : (filtradas.length === 1 ? "ingreso" : "ingresos");
+        const verboReg = filtradas.length === 1 ? "registrado" : "registrados";
+        elConteoModalIng.innerHTML = `Tiene <strong>${filtradas.length}</strong> ${tipoTexto} ${verboReg} en la base de datos`;
+      }
       const hayAlgunPdf = idxPdf !== -1 && filasSeccionActual.some(f => (f[idxPdf] || "").toString().trim() !== "");
       const btnPdf = document.getElementById("btn-descargar-pdfs-ingresos");
       if (btnPdf) btnPdf.classList.toggle("hidden", !hayAlgunPdf);
