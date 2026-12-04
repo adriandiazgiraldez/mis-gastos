@@ -394,6 +394,19 @@
       }
     }
     .oculto { display: none !important; }
+    /* Contorno uniforme #BDBDBD en todas las tarjetas respetando etiquetas de color */
+    #app-principal main .bg-white[class*="rounded-2xl"],
+    #app-principal main .bg-white[class*="rounded-xl"],
+    #app-principal main .bg-slate-50\/80[class*="rounded-2xl"] {
+      border-top: 1px solid #BDBDBD !important;
+      border-right: 1px solid #BDBDBD !important;
+      border-bottom: 1px solid #BDBDBD !important;
+    }
+    #app-principal main .bg-white[class*="rounded-2xl"]:not([class*="border-l-"]),
+    #app-principal main .bg-white[class*="rounded-xl"]:not([class*="border-l-"]),
+    #app-principal main .bg-slate-50\/80[class*="rounded-2xl"]:not([class*="border-l-"]) {
+      border-left: 1px solid #BDBDBD !important;
+    }
     @media print {
       @page {
         size: A4 portrait;
@@ -12385,7 +12398,12 @@ function abrirModalSelectorRapidoFecha() {
               const cantNum = parseCant(fila);
               const cantFmt = "+" + cantNum.toFixed(2).replace(".", ",") + " €";
               const favVal = idxFav !== -1 ? (fila[idxFav] || "").toString().trim() : "";
-              const colorVal = idxColor !== -1 ? (fila[idxColor] || "").toString().trim().toLowerCase() : "";
+              let colorVal = idxColor !== -1 ? (fila[idxColor] || "").toString().trim().toLowerCase() : "";
+              if (!colorVal) {
+                const empLow = empresa.toLowerCase();
+                if (empLow.includes("ayuntamiento de huelva")) colorVal = "azul";
+                else if (empLow.includes("correos")) colorVal = "amarillo";
+              }
               const bordeColor = mapaColoresIng[colorVal] || "border-l-emerald-500";
               const avatarHtml = obtenerAvatarIngreso(empresa, tipo, favVal);
 
@@ -12543,8 +12561,8 @@ function abrirModalSelectorRapidoFecha() {
         document.getElementById("ing-file-pdf").value = "";
         document.getElementById("texto-ing-pdf").textContent = "Adjuntar PDF";
         actualizarFechaIngreso();
-        // Asignar por defecto el color azul a Nómina
-        aplicarColorPredeterminadoIngreso("Nómina");
+        // Asignar por defecto empresa y color para Nómina según usuario
+        aplicarPredeterminadoNominaIngreso();
       }
 
       document.body.classList.add("overflow-hidden");
@@ -12604,6 +12622,21 @@ const MAPA_COLORES_TIPO_INGRESO = {
         btnAdrian.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "ADRIÁN" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
         btnPepi.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "PEPI" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
       }
+      aplicarPredeterminadoNominaIngreso();
+    }
+
+    function aplicarPredeterminadoNominaIngreso() {
+      const tipo = quitarAcentos(document.getElementById("ing-tipo")?.value || "");
+      if (tipo !== "nomina") return;
+      const usr = document.getElementById("ing-usuario")?.value || "ADRIÁN";
+      const inputEmp = document.getElementById("ing-empresa");
+      if (usr === "PEPI") {
+        if (inputEmp) inputEmp.value = "Correos y Telégrafos";
+        seleccionarEtiquetaColorIngreso("amarillo");
+      } else {
+        if (inputEmp) inputEmp.value = "Ayuntamiento de Huelva";
+        seleccionarEtiquetaColorIngreso("azul");
+      }
     }
 
     function mostrarDropdownTiposIngreso(mostrarTodos = false) {
@@ -12660,6 +12693,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
       document.getElementById("ing-tipo").value = valor;
       document.getElementById("dropdown-ing-tipos").classList.add("hidden");
       aplicarColorPredeterminadoIngreso(valor);
+      aplicarPredeterminadoNominaIngreso();
     }
 
     function mostrarDropdownEmpresasIngreso(mostrarTodos = false) {
@@ -12691,9 +12725,19 @@ const MAPA_COLORES_TIPO_INGRESO = {
       }).join("");
     }
 
+    function aplicarColorPorEmpresaIngreso(empresa) {
+      const emp = (empresa || "").toLowerCase().trim();
+      if (emp.includes("ayuntamiento de huelva")) {
+        seleccionarEtiquetaColorIngreso("azul");
+      } else if (emp.includes("correos")) {
+        seleccionarEtiquetaColorIngreso("amarillo");
+      }
+    }
+
     function seleccionarEmpresaIngresoDropdown(valor) {
       document.getElementById("ing-empresa").value = valor;
       document.getElementById("dropdown-ing-empresas").classList.add("hidden");
+      aplicarColorPorEmpresaIngreso(valor);
     }
 
     function seleccionarEtiquetaColorIngreso(color) {
