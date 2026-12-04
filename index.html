@@ -19,6 +19,8 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -704,6 +706,11 @@
                 <button type="button" onclick="abrirModalFiltrosIngresos()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 shadow-xs">
                   <i class="fa-solid fa-sliders text-[11px]"></i>
                   <span>Filtrar</span>
+                </button>
+
+                <button type="button" onclick="descargarInformeIngresosPDF()" id="btn-informe-ingresos-pdf" title="Descargar Informe PDF" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 shadow-xs">
+                  <i class="fa-solid fa-file-lines text-[11px]"></i>
+                  <span class="hidden sm:inline">Informe</span>
                 </button>
 
                 <button type="button" onclick="abrirModalDescargarPdfsIngresos()" id="btn-descargar-pdfs-ingresos" title="Descargar PDFs adjuntos" class="hidden inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 shadow-xs">
@@ -12578,6 +12585,143 @@ const MAPA_COLORES_TIPO_INGRESO = {
         drpEmpMant.classList.add("hidden");
       }
     });
+
+    async function descargarInformeIngresosPDF() {
+      const filas = filasIngresosFiltradasCache || [];
+      if (filas.length === 0) {
+        alert("No hay registros filtrados para generar el informe.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+      const idxMes = headersSeccionActual.findIndex(h => h.toLowerCase().includes("mes"));
+      const idxCant = headersSeccionActual.findIndex(h => h.toLowerCase().includes("cantidad"));
+      const idxTipo = headersSeccionActual.findIndex(h => h.toLowerCase().includes("tipo"));
+      const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxUsr = headersSeccionActual.findIndex(h => h.toLowerCase().includes("usuario"));
+      const idxFav = headersSeccionActual.findIndex(h => h.toLowerCase().includes("favicon"));
+
+      const parseCant = (f) => {
+        if (idxCant === -1) return 0;
+        const raw = (f[idxCant] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        return parseFloat(raw) || 0;
+      };
+
+      const usuarios = [...new Set(filas.map(f => idxUsr !== -1 ? (f[idxUsr] || "").toString().trim() : "").filter(Boolean))];
+      const anos = [...new Set(filas.map(f => idxAno !== -1 ? (f[idxAno] || "").toString().trim() : "").filter(Boolean))];
+      const empresas = [...new Set(filas.map(f => idxEmp !== -1 ? (f[idxEmp] || "").toString().trim() : "").filter(Boolean))];
+      const tipos = [...new Set(filas.map(f => idxTipo !== -1 ? (f[idxTipo] || "").toString().trim() : "").filter(Boolean))];
+
+      const usuarioTxt = usuarios.length === 1 ? usuarios[0] : (usuarios.length > 1 ? usuarios.join(", ") : "Todos");
+      const anoTxt = anos.length === 1 ? anos[0] : (anos.length > 1 ? anos.join(", ") : "Varios");
+      const empresaTxt = empresas.length === 1 ? empresas[0] : (empresas.length > 1 ? "Varias empresas" : "Sin empresa");
+      const tipoTotalTxt = tipos.length === 1 ? tipos[0] : "Ingresos";
+
+      // Intentar cargar el favicon de la empresa para el encabezado
+      let logoDataUrl = null;
+      const favFila = idxFav !== -1 ? filas.find(f => (f[idxFav] || "").toString().trim() !== "") : null;
+      const favRaw = favFila ? favFila[idxFav].toString().trim() : "";
+      if (favRaw) {
+        const dom = favRaw.startsWith("url:") ? favRaw.slice(4) : favRaw;
+        const urlLogo = `https://www.google.com/s2/favicons?domain=${dom}&sz=128`;
+        try {
+          logoDataUrl = await new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+              const canvas = document.createElement("canvas");
+              canvas.width = img.width || 64;
+              canvas.height = img.height || 64;
+              canvas.getContext("2d").drawImage(img, 0, 0);
+              resolve(canvas.toDataURL("image/png"));
+            };
+            img.onerror = () => resolve(null);
+            img.src = urlLogo;
+          });
+        } catch (e) { logoDataUrl = null; }
+      }
+
+      // Encabezado vectorial
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(14, 12, 182, 26, 3, 3, "FD");
+
+      let textoX = 20;
+      if (logoDataUrl) {
+        doc.addImage(logoDataUrl, "PNG", 18, 17, 14, 14);
+        textoX = 36;
+      }
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.setTextColor(15, 23, 42);
+      doc.text(empresaTxt, textoX, 22);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Usuario: ${usuarioTxt}   |   Año: ${anoTxt}`, textoX, 30);
+
+      // Ordenar cronológicamente (Enero -> Diciembre)
+      const filasOrdenadas = [...filas].sort((a, b) => {
+        const aA = idxAno !== -1 ? parseInt(a[idxAno], 10) || 0 : 0;
+        const aB = idxAno !== -1 ? parseInt(b[idxAno], 10) || 0 : 0;
+        if (aA !== aB) return aA - aB;
+        const mA = idxMes !== -1 ? MESES_LISTA.indexOf((a[idxMes] || "").toString().trim().toUpperCase()) : 0;
+        const mB = idxMes !== -1 ? MESES_LISTA.indexOf((b[idxMes] || "").toString().trim().toUpperCase()) : 0;
+        return mA - mB;
+      });
+
+      const fmtEuro = (n) => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+      let totalAcumulado = 0;
+
+      const cuerpoTabla = filasOrdenadas.map((f, i) => {
+        const tipo = idxTipo !== -1 ? (f[idxTipo] || "Ingreso").toString().trim() : "Ingreso";
+        const mesRaw = idxMes !== -1 ? (f[idxMes] || "").toString().trim().toLowerCase() : "";
+        const mesCap = mesRaw ? mesRaw.charAt(0).toUpperCase() + mesRaw.slice(1) : "";
+        const ano = idxAno !== -1 ? (f[idxAno] || "").toString().trim() : "";
+        const cant = parseCant(f);
+        totalAcumulado += cant;
+
+        return [
+          i + 1,
+          tipo,
+          `${tipo} de ${mesCap} de ${ano}`.trim(),
+          fmtEuro(cant)
+        ];
+      });
+
+      doc.autoTable({
+        startY: 44,
+        head: [["Nº", "Tipo de ingreso", "Mes y año", "Cantidad"]],
+        body: cuerpoTabla,
+        theme: "grid",
+        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: "bold", halign: "left" },
+        columnStyles: {
+          0: { halign: "center", cellWidth: 14 },
+          3: { halign: "right", fontStyle: "bold", cellWidth: 36 }
+        },
+        styles: { fontSize: 9.5, cellPadding: 3, textColor: [30, 41, 59] },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      // Casilla inferior con el Total
+      const finalY = doc.lastAutoTable.finalY + 8;
+      doc.setFillColor(236, 253, 245);
+      doc.setDrawColor(16, 185, 129);
+      doc.roundedRect(14, finalY, 182, 13, 2, 2, "FD");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(6, 95, 70);
+      doc.text(`Total de ${tipoTotalTxt} = ${fmtEuro(totalAcumulado)}`, 105, finalY + 8.5, { align: "center" });
+
+      const nombreArchivo = `Informe_${tipoTotalTxt}_${usuarioTxt}_${anoTxt}.pdf`.replace(/\s+/g, "_");
+      doc.save(nombreArchivo);
+    }
 
     function abrirModalDescargarPdfsIngresos() {
       const idxAno = headersSeccionActual.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
