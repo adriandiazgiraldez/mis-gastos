@@ -3845,24 +3845,44 @@
         };
       };
 
-      const obtenerFaviconImgOIcon = (texto, textoAlternativo = "", filasGrupo = null) => {
+      const idxFavGlobal = headersGlobales.findIndex(h => h.toLowerCase().includes("favicon"));
+      const idxWebGlobal = headersGlobales.findIndex(h => {
+        const k = h.toLowerCase().trim();
+        return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web");
+      });
+
+      const obtenerFaviconImgOIcon = (texto, textoAlternativo = "", filasGrupo = null, filaIndividual = null) => {
         const t = (texto || "").trim().toUpperCase();
         const tAlt = (textoAlternativo || "").trim().toUpperCase();
         const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
-        let fav = obtenerFaviconDeSheet(t) || iconosGuardados[t] || (tAlt ? (obtenerFaviconDeSheet(tAlt) || iconosGuardados[tAlt]) : "") || "";
+        let fav = "";
 
+        // 1. Si viene la fila individual, comprobar su columna Favicon o Web directa
+        if (filaIndividual) {
+          const favFila = idxFavGlobal !== -1 ? (filaIndividual[idxFavGlobal] || "").toString().trim() : "";
+          const webFila = idxWebGlobal !== -1 ? (filaIndividual[idxWebGlobal] || "").toString().trim() : "";
+          if (favFila) fav = favFila;
+          else if (webFila && webFila.startsWith("http")) fav = "url:" + extraerDominioLimpio(webFila);
+        }
+
+        // 2. Si no, buscar en los grupos de filas o por búsqueda general en el Sheet
         if (!fav && Array.isArray(filasGrupo)) {
           for (const fg of filasGrupo) {
-            const cGrupo = idxConcepto !== -1 ? (fg[idxConcepto] || "").toString().trim().toUpperCase() : "";
-            if (cGrupo) {
-              fav = obtenerFaviconDeSheet(cGrupo) || iconosGuardados[cGrupo] || "";
-              if (fav) break;
-            }
+            const favFg = idxFavGlobal !== -1 ? (fg[idxFavGlobal] || "").toString().trim() : "";
+            const webFg = idxWebGlobal !== -1 ? (fg[idxWebGlobal] || "").toString().trim() : "";
+            if (favFg) { fav = favFg; break; }
+            if (webFg && webFg.startsWith("http")) { fav = "url:" + extraerDominioLimpio(webFg); break; }
           }
         }
 
+        if (!fav) {
+          fav = obtenerFaviconDeSheet(t) || iconosGuardados[t] || (tAlt ? (obtenerFaviconDeSheet(tAlt) || iconosGuardados[tAlt]) : "") || "";
+        }
+
         if (fav && fav.startsWith("url:")) {
-          const dom = fav.slice(4);
+          let dom = fav.slice(4).trim();
+          // Asegurar extracción del dominio raíz limpio sin subdominios inaccesibles
+          dom = extraerDominioLimpio(dom);
           return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=64" alt="" class="w-full h-full rounded-full object-cover bg-white">`;
         }
         // Iniciales estilo BBVA (ej: "PA", "RE", "CH")
@@ -4141,7 +4161,7 @@
                 <div onclick="abrirDetalleGasto('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-400 shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2.5 sm:gap-3 ${claseBorde}">
                   <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
                     <div class="w-10 h-10 rounded-full ${paletaCirculo} flex items-center justify-center shrink-0 border border-slate-200/60 shadow-2xs overflow-hidden">
-                      ${obtenerFaviconImgOIcon(empVal || conceptoVal, conceptoVal)}
+                      ${obtenerFaviconImgOIcon(empVal || conceptoVal, conceptoVal, null, fila)}
                     </div>
                     <div class="min-w-0 flex-1 space-y-0.5">
                       <div class="flex items-center gap-2">
@@ -8785,12 +8805,18 @@
       if (!u.startsWith("http://") && !u.startsWith("https://")) {
         u = "https://" + u;
       }
+      let host = "";
       try {
-        const host = new URL(u).hostname.toLowerCase();
-        return host.replace(/^www\./, "");
+        host = new URL(u).hostname.toLowerCase().replace(/^www\./, "");
       } catch (e) {
-        return u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].split("?")[0].toLowerCase();
+        host = u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].split("?")[0].toLowerCase();
       }
+      // Si tiene subdominio (ej: e-cliente.fiatc.es -> fiatc.es) lo limpiamos para que Google Favicons devuelva el logo oficial
+      const partes = host.split(".");
+      if (partes.length >= 3 && !host.endsWith(".co.uk") && !host.endsWith(".com.es")) {
+        host = partes.slice(-2).join(".");
+      }
+      return host;
     }
 
     // Caché en memoria de todas las hojas de Google Sheets
@@ -9157,14 +9183,18 @@
 
       // Si se especificó una URL Web, extraer automáticamente su dominio para la columna Favicon de Google Sheets
       let valorFavicon = "";
+      const favOcultoPrevio = (document.getElementById("form-url-icono")?.value || "").trim();
       if (urlWebRaw) {
         const dom = extraerDominioLimpio(urlWebRaw);
         if (dom) {
           valorFavicon = "url:" + dom;
         }
+      } else if (favOcultoPrevio) {
+        valorFavicon = favOcultoPrevio.startsWith("url:") ? "url:" + extraerDominioLimpio(favOcultoPrevio.slice(4)) : "url:" + extraerDominioLimpio(favOcultoPrevio);
       } else {
         // Si no se escribió una web nueva, reutilizar el favicon existente de la empresa en Google Sheets
-        valorFavicon = obtenerFaviconDeSheet(empresaGuardar || conceptoGuardar);
+        const favExistente = obtenerFaviconDeSheet(empresaGuardar || conceptoGuardar);
+        valorFavicon = favExistente ? (favExistente.startsWith("url:") ? "url:" + extraerDominioLimpio(favExistente.slice(4)) : favExistente) : "";
       }
 
       const filePdf = document.getElementById("form-file-pdf").files[0];
