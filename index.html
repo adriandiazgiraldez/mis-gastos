@@ -3276,7 +3276,7 @@
       </div>
 
       <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
-        <button type="button" onclick="limpiarFiltrosIngresos(); cerrarModalFiltrosIngresos();" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold transition text-xs">Limpiar</button>
+        <button type="button" onclick="limpiarFiltrosIngresos();" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold transition text-xs">Limpiar</button>
         <button type="button" onclick="cerrarModalFiltrosIngresos()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition text-xs shadow-xs">Aplicar filtros</button>
       </div>
     </div>
@@ -11840,7 +11840,10 @@ function abrirModalSelectorRapidoFecha() {
     function seleccionarUsuarioFiltroIngreso(nombre) {
       const val = (nombre || "ADRIÁN").toUpperCase().includes("PEPI") ? "PEPI" : "ADRIÁN";
       const selUsr = document.getElementById("filtro-ing-usuario");
-      if (selUsr) selUsr.value = val;
+      if (selUsr) {
+        const optMatch = [...selUsr.options].find(o => quitarAcentos(o.value) === quitarAcentos(val));
+        selUsr.value = optMatch ? optMatch.value : val;
+      }
 
       const slider = document.getElementById("filtro-ing-usuario-slider");
       const btnAdrian = document.getElementById("btn-filtro-ing-usr-adrian");
@@ -12017,6 +12020,24 @@ function abrirModalSelectorRapidoFecha() {
       const hayRangoFechas = fechaDesde !== "" || fechaHasta !== "";
       const hayFiltroTipoOEmp = tipoSel !== "" || empSel !== "";
 
+      const selModalMesIng = document.getElementById("filtro-ing-modal-mes");
+      const selModalAnoIng = document.getElementById("filtro-ing-modal-ano");
+      if (selModalMesIng && selModalAnoIng) {
+        if (hayRangoFechas) {
+          selModalMesIng.value = "";
+          selModalAnoIng.value = "";
+          selModalMesIng.disabled = true;
+          selModalAnoIng.disabled = true;
+          selModalMesIng.classList.add("opacity-50", "cursor-not-allowed", "bg-slate-200");
+          selModalAnoIng.classList.add("opacity-50", "cursor-not-allowed", "bg-slate-200");
+        } else {
+          selModalMesIng.disabled = false;
+          selModalAnoIng.disabled = false;
+          selModalMesIng.classList.remove("opacity-50", "cursor-not-allowed", "bg-slate-200");
+          selModalAnoIng.classList.remove("opacity-50", "cursor-not-allowed", "bg-slate-200");
+        }
+      }
+
       const tituloEl = document.getElementById("titulo-mes-ano-ingresos");
       if (tituloEl) {
         if (q) tituloEl.textContent = "RESULTADOS EN TODOS LOS AÑOS";
@@ -12054,7 +12075,7 @@ function abrirModalSelectorRapidoFecha() {
 
       const filtradas = filasSeccionActual.filter(f => {
         if (q && !quitarAcentos(f.join(" ")).includes(q)) return false;
-        if (usr && idxUsr !== -1 && (f[idxUsr] || "").toString().trim() !== usr) return false;
+        if (usr && idxUsr !== -1 && quitarAcentos(f[idxUsr]) !== quitarAcentos(usr)) return false;
         if (tipoSel && idxTipo !== -1 && (f[idxTipo] || "").toString().trim() !== tipoSel) return false;
         if (empSel && idxEmp !== -1 && (f[idxEmp] || "").toString().trim() !== empSel) return false;
 
