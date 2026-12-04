@@ -12990,7 +12990,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
           const a = document.createElement("a");
           const urlZip = URL.createObjectURL(zipBlob);
           a.href = urlZip;
-          a.download = `Ingresos_PDFs_${new Date().toISOString().slice(0, 10)}.zip`;
+          a.download = `Ingresos PDFs ${new Date().toISOString().slice(0, 10)}.zip`;
           document.body.appendChild(a);
           a.click();
           setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(urlZip); }, 2000);
