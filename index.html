@@ -12865,7 +12865,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         doc.text(`${p}/${totalPaginas}`, 196, 287, { align: "right" });
       }
 
-      const nombreArchivo = `Informe_${tipoTotalTxt}_${usuarioTxt}_${anoTxt}.pdf`.replace(/\s+/g, "_");
+      const nombreArchivo = `Informe de ${tipoTotalTxt} ${usuarioTxt} - ${anoTxt}.pdf`.replace(/\s+/g, "_");
       doc.save(nombreArchivo);
       } catch (errPdf) {
         console.error("Error generando informe PDF:", errPdf);
