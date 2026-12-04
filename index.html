@@ -11995,19 +11995,10 @@ function abrirModalSelectorRapidoFecha() {
           const aFila = idxAno !== -1 ? parseInt(f[idxAno], 10) : NaN;
           const mFilaIdx = idxMes !== -1 ? MESES_LISTA.indexOf((f[idxMes] || "").toString().trim().toUpperCase()) : -1;
 
-          if (hayRangoAnos) {
-            if (isNaN(aFila)) return false;
-            if (anoDesde && aFila < parseInt(anoDesde, 10)) return false;
-            if (anoHasta && aFila > parseInt(anoHasta, 10)) return false;
-          } else if (!hayFiltroTipoOEmp && ano && idxAno !== -1 && (f[idxAno] || "").toString().trim() !== ano) {
+          if (ano && idxAno !== -1 && (f[idxAno] || "").toString().trim() !== ano) {
             return false;
           }
-
-          if (hayRangoMeses) {
-            if (mFilaIdx === -1) return false;
-            if (mesDesde !== "" && mFilaIdx < parseInt(mesDesde, 10)) return false;
-            if (mesHasta !== "" && mFilaIdx > parseInt(mesHasta, 10)) return false;
-          } else if (!hayFiltroTipoOEmp && mes && idxMes !== -1 && (f[idxMes] || "").toString().trim().toUpperCase() !== mes) {
+          if (mes && idxMes !== -1 && (f[idxMes] || "").toString().trim().toUpperCase() !== mes) {
             return false;
           }
         }
