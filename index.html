@@ -3812,8 +3812,11 @@
       iniciarBotonGoogle();
     };
 
-    function iniciarBotonGoogle() {
+    function iniciarBotonGoogle(intentos = 0) {
       if (typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+        if (intentos < 25) {
+          setTimeout(() => iniciarBotonGoogle(intentos + 1), 200);
+        }
         return;
       }
 
@@ -3995,10 +3998,17 @@
 
       } catch (err) {
         if (err.message && err.message.toLowerCase().includes("denegado")) {
+          if (tokenActual !== CLAVE_DISPOSITIVO && localStorage.getItem("mis_gastos_sesion_activa") === "si") {
+            localStorage.removeItem(CLAVE_TOKEN);
+            tokenActual = CLAVE_DISPOSITIVO;
+            return cargarDatos(tokenActual, silencioso, nombreHoja);
+          }
           tokenActual = null;
           localStorage.removeItem(CLAVE_TOKEN);
+          localStorage.removeItem("mis_gastos_sesion_activa");
           document.getElementById("app-principal").classList.add("oculto");
           document.getElementById("panel-login").classList.remove("oculto");
+          iniciarBotonGoogle();
         }
         mostrarError("Error: " + err.message);
       }
