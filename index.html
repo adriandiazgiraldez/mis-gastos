@@ -4291,15 +4291,12 @@
           fav = obtenerFaviconDeSheet(t) || iconosGuardados[t] || (tAlt ? (obtenerFaviconDeSheet(tAlt) || iconosGuardados[tAlt]) : "") || "";
         }
 
-        if (fav && fav.startsWith("url:")) {
-          let dom = fav.slice(4).trim();
-          // Asegurar extracción del dominio raíz limpio sin subdominios inaccesibles
-          dom = extraerDominioLimpio(dom);
-          return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=64" alt="" class="w-full h-full rounded-full object-cover bg-white">`;
-        }
-        // Iniciales estilo BBVA (ej: "PA", "RE", "CH")
         const palabras = t.split(" ").filter(Boolean);
         const iniciales = palabras.length > 1 ? (palabras[0][0] + palabras[1][0]) : t.slice(0, 2);
+        if (fav && fav.startsWith("url:")) {
+          const dom = extraerDominioLimpio(fav.slice(4).trim());
+          return renderImgFavicon(dom, iniciales || "··");
+        }
         return `<span class="text-[11px] font-bold text-slate-700 tracking-tight">${iniciales || "··"}</span>`;
       };
 
@@ -9481,8 +9478,9 @@ function abrirModalSelectorRapidoFecha() {
       const fav = obtenerFaviconDeSheet(t) || iconosGuardados[t];
       if (fav) {
         if (fav.startsWith("url:")) {
-          const dom = fav.slice(4);
-          return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=32" alt="" class="w-4 h-4 rounded-xs shrink-0">`;
+          const dom = extraerDominioLimpio(fav.slice(4));
+          const ini = t.slice(0, 2) || "··";
+          return renderImgFavicon(dom, ini, "w-4 h-4 rounded-xs shrink-0", "text-[9px] font-bold text-slate-600 w-4 text-center shrink-0");
         }
         return `<i class="${fav} text-slate-500 w-4 text-center shrink-0"></i>`;
       }
@@ -9821,6 +9819,31 @@ function abrirModalSelectorRapidoFecha() {
         host = partes.slice(-2).join(".");
       }
       return host;
+    }
+
+    const FAVICON_CACHE_KEY = "mis_gastos_favicon_prov_v1";
+    function obtenerUrlFaviconCacheada(dom) {
+      try {
+        const cache = JSON.parse(localStorage.getItem(FAVICON_CACHE_KEY) || "{}");
+        if (cache[dom] === "ddg") return `https://icons.duckduckgo.com/ip3/${dom}.ico`;
+        if (cache[dom] === "none") return "";
+      } catch (e) {}
+      return `https://www.google.com/s2/favicons?domain=${dom}&sz=64`;
+    }
+    function guardarProveedorFavicon(dom, prov) {
+      try {
+        const cache = JSON.parse(localStorage.getItem(FAVICON_CACHE_KEY) || "{}");
+        cache[dom] = prov;
+        localStorage.setItem(FAVICON_CACHE_KEY, JSON.stringify(cache));
+      } catch (e) {}
+    }
+    function renderImgFavicon(dom, iniciales, claseImg = "w-full h-full rounded-full object-cover bg-white", claseFallback = "text-[11px] font-bold text-slate-700 tracking-tight") {
+      if (!dom) return `<span class="${claseFallback}">${iniciales || "··"}</span>`;
+      const urlInicial = obtenerUrlFaviconCacheada(dom);
+      if (!urlInicial) return `<span class="${claseFallback}">${iniciales || "··"}</span>`;
+      const domEsc = dom.replace(/'/g, "\\'");
+      const iniEsc = (iniciales || "··").replace(/'/g, "\\'");
+      return `<img src="${urlInicial}" alt="" class="${claseImg}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb='1';guardarProveedorFavicon('${domEsc}','ddg');this.src='https://icons.duckduckgo.com/ip3/${domEsc}.ico';}else{guardarProveedorFavicon('${domEsc}','none');this.outerHTML='<span class=\\'${claseFallback}\\'>${iniEsc}</span>';}">`;
     }
 
     // Caché en memoria de todas las hojas de Google Sheets
@@ -12186,12 +12209,13 @@ function abrirModalSelectorRapidoFecha() {
       };
 
       const obtenerAvatarIngreso = (emp, tip, favVal) => {
+        const iniciales = (emp || tip).slice(0, 2).toUpperCase();
         const fav = (favVal || "").trim();
         if (fav) {
-          const dom = fav.startsWith("url:") ? fav.slice(4) : fav;
-          return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=64" alt="" class="w-full h-full rounded-full object-cover bg-white">`;
+          const dom = extraerDominioLimpio(fav.startsWith("url:") ? fav.slice(4) : fav);
+          return renderImgFavicon(dom, iniciales);
         }
-        return (emp || tip).slice(0, 2).toUpperCase();
+        return iniciales;
       };
 
       const parseCant = (f) => {
