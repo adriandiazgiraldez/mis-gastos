@@ -120,6 +120,38 @@
         min-height: 46px !important;
       }
 
+      /* Botones PDF, Imprimir y caja Ver todo más grandes en móvil */
+      #modal-filtros button[onclick="descargarTablaPDF()"],
+      #modal-filtros button[onclick="imprimirTabla()"] {
+        font-size: 15px !important;
+        min-height: 46px !important;
+        padding: 10px 16px !important;
+        border-radius: 14px !important;
+      }
+
+      #modal-filtros button[onclick="descargarTablaPDF()"] i,
+      #modal-filtros button[onclick="imprimirTabla()"] i {
+        font-size: 18px !important;
+      }
+
+      #modal-filtros div:has(> #toggle-ver-todo),
+      #modal-filtros div:has(> label > #toggle-ver-todo) {
+        min-height: 46px !important;
+        padding: 10px 16px !important;
+        border-radius: 14px !important;
+        gap: 14px !important;
+      }
+
+      #modal-filtros div:has(> label > #toggle-ver-todo) > span {
+        font-size: 15px !important;
+      }
+
+      #modal-filtros #toggle-ver-todo + div {
+        transform: scale(1.45);
+        transform-origin: right center;
+        margin-left: 12px !important;
+      }
+
       /* Botones de acción (Cancelar / Guardar / Eliminar) más cómodos para el dedo */
       #modal-gasto form button[type="submit"],
       #modal-gasto form button[onclick*="cerrarModal"],
@@ -495,6 +527,10 @@
         <div id="fecha-hora-actual" class="hidden sm:block text-xs font-medium text-slate-500"></div>
 
         <div class="flex items-center gap-2">
+          <button type="button" onclick="this.querySelector('i').classList.add('fa-spin'); window.location.reload();" title="Actualizar página y datos" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80 transition active:scale-95 shadow-2xs">
+            <i class="fa-solid fa-arrows-rotate text-sm"></i>
+          </button>
+
           <button type="button" onclick="abrirModalCombustible()" title="Añadir combustible" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 border border-amber-200/80 transition active:scale-95 shadow-2xs">
             <i class="fa-solid fa-gas-pump text-sm"></i>
           </button>
