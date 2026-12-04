@@ -356,6 +356,27 @@
         -webkit-appearance: none !important;
       }
 
+      /* Menú lateral más grande y cómodo en móvil */
+      #sidebar .nav-btn,
+      #sidebar #btn-cerrar-sesion {
+        font-size: 15px !important;
+        padding-top: 12px !important;
+        padding-bottom: 12px !important;
+      }
+
+      #sidebar .nav-btn i,
+      #sidebar #btn-cerrar-sesion i {
+        font-size: 16px !important;
+      }
+
+      /* Botones Limpiar y Aplicar filtros de Filtros de Ingresos más grandes en móvil */
+      #modal-filtros-ingresos button[onclick*="limpiarFiltrosIngresos"],
+      #modal-filtros-ingresos button[onclick*="cerrarModalFiltrosIngresos"] {
+        font-size: 15px !important;
+        min-height: 46px !important;
+        padding: 10px 18px !important;
+      }
+
       /* Espacio inferior en todas las secciones para que el botón '+' no tape el último registro */
       #app-principal main {
         padding-bottom: 88px !important;
@@ -604,7 +625,7 @@
               <!-- Buscador a la izquierda -->
               <div class="relative flex-1 min-w-[200px] max-w-xl">
                 <i class="fa-solid fa-magnifying-glass absolute left-4 sm:left-3.5 top-3.5 sm:top-3 text-sm sm:text-xs text-slate-400"></i>
-                <input type="text" id="buscador-gastos" oninput="actualizarBtnLimpiarBuscador(this); filtrarTabla()" placeholder="Buscar por concepto, mes, notas..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-xl pl-10 sm:pl-9 pr-10 py-3 sm:py-2 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-slate-400 focus:bg-white transition">
+                <input type="text" id="buscador-gastos" oninput="actualizarBtnLimpiarBuscador(this); filtrarTablaDebounced()" placeholder="Buscar por concepto, mes, notas..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-xl pl-10 sm:pl-9 pr-10 py-3 sm:py-2 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-slate-400 focus:bg-white transition">
                 <button type="button" onclick="limpiarCampoBuscador('buscador-gastos', filtrarTabla)" class="btn-limpiar-buscador hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-xs"></i></button>
               </div>
 
@@ -3174,7 +3195,7 @@
         </button>
       </div>
 
-      <div class="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
+      <div class="p-5 space-y-3.5 text-xs overflow-y-auto sm:flex-1">
         <!-- Selector Usuario (ADRIÁN / PEPI) -->
         <div>
           <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Usuario</label>
@@ -7104,6 +7125,14 @@ function abrirModalSelectorRapidoFecha() {
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .trim();
+    }
+
+    let timerBuscadorGastos = null;
+    function filtrarTablaDebounced() {
+      clearTimeout(timerBuscadorGastos);
+      timerBuscadorGastos = setTimeout(() => {
+        filtrarTabla();
+      }, 220);
     }
 
     function filtrarTabla() {
