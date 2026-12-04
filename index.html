@@ -549,6 +549,11 @@
                   <span>Limpiar</span>
                 </button>
 
+                <!-- Botón Calendario Mensual iOS -->
+                <button type="button" onclick="abrirCalendarioMensualCompleto()" id="btn-abrir-calendario-mes" title="Ver Calendario de Gastos" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 shadow-2xs">
+                  <i class="fa-regular fa-calendar-days text-sm"></i>
+                </button>
+
                 <!-- Botón Calculadora iOS -->
                 <button type="button" onclick="abrirCalculadora()" id="btn-abrir-calculadora" title="Calculadora" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 shadow-2xs">
                   <i class="fa-solid fa-calculator text-sm"></i>
@@ -2189,6 +2194,47 @@
     </div>
   </div>
 
+<!-- ==================== MODAL CALENDARIO MENSUAL ESTILO IOS ==================== -->
+  <div id="modal-calendario-gastos" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[85] hidden flex items-center justify-center p-0 sm:p-4">
+    <div class="w-full h-full sm:h-[94vh] max-w-6xl bg-[#f2f2f7] text-slate-900 sm:rounded-3xl border-0 sm:border sm:border-slate-300 shadow-2xl flex flex-col overflow-hidden">
+      <!-- Cabecera estilo iOS -->
+      <div class="px-4 sm:px-6 py-3 bg-white/90 backdrop-blur-md border-b border-slate-200/90 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center text-sm shadow-2xs shrink-0">
+            <i class="fa-regular fa-calendar-days"></i>
+          </div>
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900 leading-tight">Calendario de Gastos</h3>
+            <p class="text-[10px] sm:text-[11px] text-slate-500 font-medium hidden sm:block">Vista interactiva de cobros mensuales</p>
+          </div>
+        </div>
+
+        <!-- Controles centrales: Navegación de mes y botón Hoy -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" onclick="navegarMesCalModal(-1)" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs transition active:scale-90">
+            ‹
+          </button>
+          <span id="cal-modal-mes-ano" class="text-xs sm:text-sm font-bold text-slate-800 px-2 min-w-[120px] text-center uppercase tracking-wide select-none"></span>
+          <button type="button" onclick="navegarMesCalModal(1)" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs transition active:scale-90">
+            ›
+          </button>
+          <button type="button" onclick="irHoyCalModal()" class="px-2.5 py-1 text-[11px] sm:text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-full transition ml-1">
+            Hoy
+          </button>
+        </div>
+
+        <!-- Botón cerrar -->
+        <button type="button" onclick="cerrarCalendarioMensualCompleto()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition active:scale-90">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo del calendario (Scroll fluido en web y móvil) -->
+      <div id="cal-modal-contenedor" class="flex-1 p-2 sm:p-4 overflow-y-auto">
+        <!-- Generado dinámicamente con la cuadrícula adaptada -->
+      </div>
+    </div>
+  </div>
   <!-- ==================== MODAL CALCULADORA ESTILO IOS ==================== -->
   <div id="modal-calculadora" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] hidden flex items-center justify-center sm:p-4">
     <div class="w-full h-full sm:h-auto sm:max-w-[340px] bg-black text-white sm:rounded-[42px] sm:border sm:border-neutral-800 shadow-2xl flex flex-col justify-end p-5 pb-8 sm:p-6 select-none relative overflow-hidden">
@@ -5395,6 +5441,258 @@
     let calcOperadorPendiente = null;
     let calcEsperandoSegundo = false;
 
+/* ==================== CALENDARIO MENSUAL ESTILO IOS ADAPTADO ==================== */
+    let calModalFechaActual = new Date();
+    let calModalDiaSeleccionadoMovil = null;
+
+    function abrirCalendarioMensualCompleto() {
+      const ahora = new Date();
+      const selAno = parseInt(document.getElementById("filtro-ano")?.value, 10);
+      const selMesTexto = document.getElementById("filtro-mes")?.value;
+      const idxMes = selMesTexto ? MESES_LISTA.indexOf(selMesTexto.toUpperCase()) : ahora.getMonth();
+
+      calModalFechaActual = new Date(!isNaN(selAno) ? selAno : ahora.getFullYear(), idxMes !== -1 ? idxMes : ahora.getMonth(), 1);
+      
+      const hoy = new Date();
+      if (calModalFechaActual.getFullYear() === hoy.getFullYear() && calModalFechaActual.getMonth() === hoy.getMonth()) {
+        calModalDiaSeleccionadoMovil = hoy.getDate();
+      } else {
+        calModalDiaSeleccionadoMovil = 1;
+      }
+
+      document.getElementById("modal-calendario-gastos").classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+      renderizarCalendarioModal();
+    }
+
+    function cerrarCalendarioMensualCompleto() {
+      document.getElementById("modal-calendario-gastos").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function navegarMesCalModal(delta) {
+      calModalFechaActual.setMonth(calModalFechaActual.getMonth() + delta);
+      calModalDiaSeleccionadoMovil = 1;
+      renderizarCalendarioModal();
+    }
+
+    function irHoyCalModal() {
+      calModalFechaActual = new Date();
+      calModalDiaSeleccionadoMovil = calModalFechaActual.getDate();
+      renderizarCalendarioModal();
+    }
+
+    function renderizarCalendarioModal() {
+      const cont = document.getElementById("cal-modal-contenedor");
+      const lblTitulo = document.getElementById("cal-modal-mes-ano");
+      if (!cont || !lblTitulo) return;
+
+      const ano = calModalFechaActual.getFullYear();
+      const mesIdx = calModalFechaActual.getMonth();
+      const mesTexto = MESES_LISTA[mesIdx];
+      lblTitulo.textContent = `${mesTexto} ${ano}`;
+
+      const primerDia = new Date(ano, mesIdx, 1);
+      const ultimoDia = new Date(ano, mesIdx + 1, 0);
+      const diasEnMes = ultimoDia.getDate();
+      const startOffset = (primerDia.getDay() + 6) % 7; // Lunes = 0
+
+      // Índices de columnas de gastos
+      const idxId = headersGlobales.findIndex(h => h.trim().toUpperCase() === "ID");
+      const idxDia = headersGlobales.findIndex(h => h.toLowerCase().includes("día") || h.toLowerCase().includes("dia"));
+      const idxMes = headersGlobales.findIndex(h => h.toLowerCase().includes("mes"));
+      const idxAno = headersGlobales.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+      const idxConcepto = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
+      const idxEmpresa = headersGlobales.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxCant = headersGlobales.findIndex(h => h.toLowerCase().includes("cantidad"));
+      const idxPagado = headersGlobales.findIndex(h => h.toLowerCase().includes("pagado"));
+      const idxColor = headersGlobales.findIndex(h => h.toLowerCase().includes("etiqueta") || h.toLowerCase().includes("color"));
+      const idxPeriodicidad = headersGlobales.findIndex(h => h.toLowerCase().includes("periodicidad"));
+      const idxFechaPago = headersGlobales.findIndex(h => h.toLowerCase().includes("fecha") && !h.toLowerCase().includes("limite"));
+
+      // Agrupar gastos correspondientes a este año y mes
+      const mapaGastosPorDia = {};
+      filasGlobales.forEach(fila => {
+        const per = idxPeriodicidad !== -1 ? (fila[idxPeriodicidad] || "").toString().trim().toLowerCase() : "";
+        if (per.includes("aplazado") || per.includes("sin fecha")) return;
+
+        const aFila = idxAno !== -1 ? parseInt(fila[idxAno], 10) : NaN;
+        const mFila = idxMes !== -1 ? (fila[idxMes] || "").toString().trim().toUpperCase() : "";
+        if (aFila !== ano || mFila !== mesTexto) return;
+
+        const esPag = idxPagado !== -1 && (fila[idxPagado] || "").toString().trim().toUpperCase() === "SI";
+        const valFecPago = idxFechaPago !== -1 ? (fila[idxFechaPago] || "").toString().trim() : "";
+        let diaNum = idxDia !== -1 ? (parseInt(fila[idxDia], 10) || 1) : 1;
+
+        if (esPag && valFecPago) {
+          const partes = valFecPago.includes("-") ? valFecPago.split("-") : (valFecPago.includes("/") ? valFecPago.split("/") : null);
+          if (partes && partes.length === 3) {
+            const dExtraido = partes[0].length === 4 ? parseInt(partes[2], 10) : parseInt(partes[0], 10);
+            if (!isNaN(dExtraido)) diaNum = dExtraido;
+          }
+        }
+
+        if (!mapaGastosPorDia[diaNum]) mapaGastosPorDia[diaNum] = [];
+        mapaGastosPorDia[diaNum].push(fila);
+      });
+
+      const hoy = new Date();
+      const esMesHoy = (hoy.getFullYear() === ano && hoy.getMonth() === mesIdx);
+      const diaHoyNum = hoy.getDate();
+
+      const parseC = (f) => {
+        if (idxCant === -1) return 0;
+        const raw = (f[idxCant] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        return parseFloat(raw) || 0;
+      };
+
+      const fmtE = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+
+      // 1. CUADRÍCULA ESCRITORIO
+      let htmlDesktop = `
+        <div class="hidden md:block w-full bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
+          <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-500 text-center">
+            <div class="py-2.5">LUN</div><div class="py-2.5">MAR</div><div class="py-2.5">MIÉ</div>
+            <div class="py-2.5">JUE</div><div class="py-2.5">VIE</div>
+            <div class="py-2.5 bg-rose-50/70 text-rose-700">SÁB</div>
+            <div class="py-2.5 bg-rose-50/70 text-rose-700">DOM</div>
+          </div>
+          <div class="grid grid-cols-7 gap-px bg-slate-200">
+      `;
+
+      // Celdas previas vacías
+      for (let i = 0; i < startOffset; i++) {
+        htmlDesktop += `<div class="bg-slate-50/60 min-h-[110px] p-1.5 opacity-40"></div>`;
+      }
+
+      // Días del mes
+      for (let d = 1; d <= diasEnMes; d++) {
+        const esHoyCelda = esMesHoy && (d === diaHoyNum);
+        const colIdx = (startOffset + d - 1) % 7;
+        const esFinDeSemana = (colIdx === 5 || colIdx === 6);
+        const gastosDia = mapaGastosPorDia[d] || [];
+
+        const totalDia = gastosDia.reduce((acc, f) => acc + parseC(f), 0);
+
+        htmlDesktop += `
+          <div class="bg-white ${esFinDeSemana ? 'bg-[#fdf2f8]/60' : ''} ${esHoyCelda ? 'ring-2 ring-indigo-500 z-10' : ''} min-h-[110px] p-1.5 flex flex-col justify-between hover:bg-slate-50/90 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold ${esHoyCelda ? 'w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center' : (esFinDeSemana ? 'text-rose-600' : 'text-slate-800')}">${d}</span>
+              ${totalDia > 0 ? `<span class="text-[10px] font-bold text-slate-600 tabular-nums">-${fmtE(totalDia)}</span>` : ''}
+            </div>
+            <div class="space-y-1 overflow-y-auto max-h-[82px] pr-0.5">
+              ${gastosDia.map(f => {
+                const idFila = idxId !== -1 ? f[idxId] : "";
+                const concepto = idxConcepto !== -1 ? (f[idxConcepto] || "").toString().trim() : "";
+                const cant = parseC(f);
+                const esPag = idxPagado !== -1 && (f[idxPagado] || "").toString().trim().toUpperCase() === "SI";
+                const colorTag = idxColor !== -1 ? (f[idxColor] || "").toString().trim().toLowerCase() : "";
+
+                const bgChip = esPag ? "bg-emerald-50 text-emerald-800 border-emerald-300" : "bg-rose-50 text-rose-800 border-rose-300";
+
+                return `
+                  <div onclick="cerrarCalendarioMensualCompleto(); abrirDetalleGasto('${idFila}');" title="${concepto} (-${fmtE(cant)})" class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${bgChip} truncate cursor-pointer hover:scale-[1.02] transition shadow-2xs flex items-center justify-between gap-1">
+                    <span class="truncate">${concepto}</span>
+                    <span class="font-bold shrink-0">${cant.toFixed(2)}€</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      // Relleno final
+      const totalCasillas = startOffset + diasEnMes;
+      const restoCasillas = totalCasillas % 7 === 0 ? 0 : 7 - (totalCasillas % 7);
+      for (let i = 0; i < restoCasillas; i++) {
+        htmlDesktop += `<div class="bg-slate-50/60 min-h-[110px] p-1.5 opacity-40"></div>`;
+      }
+      htmlDesktop += `</div></div>`;
+
+      // 2. VISTA MÓVIL (Cuadrícula compacta con bolitas y listado debajo estilo iOS)
+      if (!calModalDiaSeleccionadoMovil || calModalDiaSeleccionadoMovil > diasEnMes) {
+        calModalDiaSeleccionadoMovil = esMesHoy ? diaHoyNum : 1;
+      }
+
+      let htmlMobile = `
+        <div class="block md:hidden space-y-3">
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-2.5 shadow-2xs">
+            <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-1">
+              <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div>
+              <div class="text-rose-500">S</div><div class="text-rose-500">D</div>
+            </div>
+            <div class="grid grid-cols-7 gap-y-1 text-center">
+      `;
+
+      for (let i = 0; i < startOffset; i++) {
+        htmlMobile += `<div></div>`;
+      }
+
+      for (let d = 1; d <= diasEnMes; d++) {
+        const esHoy = esMesHoy && (d === diaHoyNum);
+        const esSel = (d === calModalDiaSeleccionadoMovil);
+        const tieneGastos = !!(mapaGastosPorDia[d] && mapaGastosPorDia[d].length > 0);
+
+        let clasesBtn = "text-slate-700 hover:bg-slate-100";
+        if (esSel) {
+          clasesBtn = "bg-slate-900 text-white font-bold shadow-xs";
+        } else if (esHoy) {
+          clasesBtn = "bg-indigo-600 text-white font-bold";
+        }
+
+        htmlMobile += `
+          <button type="button" onclick="calModalDiaSeleccionadoMovil = ${d}; renderizarCalendarioModal();" class="relative w-8 h-8 mx-auto rounded-full flex flex-col items-center justify-center text-xs font-semibold transition ${clasesBtn}">
+            <span>${d}</span>
+            ${tieneGastos ? `<span class="absolute bottom-0.5 w-1 h-1 rounded-full ${esSel || esHoy ? 'bg-amber-300' : 'bg-rose-500'}"></span>` : ''}
+          </button>
+        `;
+      }
+
+      htmlMobile += `</div></div>`;
+
+      // Detalle del día seleccionado en móvil
+      const gastosDiaSel = mapaGastosPorDia[calModalDiaSeleccionadoMovil] || [];
+      const totalDiaSel = gastosDiaSel.reduce((acc, f) => acc + parseC(f), 0);
+
+      htmlMobile += `
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+            <span class="text-xs font-bold text-slate-800">Día ${calModalDiaSeleccionadoMovil} de ${mesTexto.toLowerCase()}</span>
+            <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-lg">-${fmtE(totalDiaSel)}</span>
+          </div>
+          <div class="space-y-1.5 max-h-52 overflow-y-auto">
+      `;
+
+      if (gastosDiaSel.length === 0) {
+        htmlMobile += `<p class="text-center text-xs text-slate-400 py-3">No hay gastos en este día.</p>`;
+      } else {
+        gastosDiaSel.forEach(f => {
+          const idFila = idxId !== -1 ? f[idxId] : "";
+          const concepto = idxConcepto !== -1 ? (f[idxConcepto] || "").toString().trim() : "";
+          const empresa = idxEmpresa !== -1 ? (f[idxEmpresa] || "").toString().trim() : "";
+          const cant = parseC(f);
+          const esPag = idxPagado !== -1 && (f[idxPagado] || "").toString().trim().toUpperCase() === "SI";
+
+          htmlMobile += `
+            <div onclick="cerrarCalendarioMensualCompleto(); abrirDetalleGasto('${idFila}');" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 active:scale-95 transition">
+              <div class="min-w-0">
+                <h5 class="text-xs font-bold text-slate-800 truncate">${concepto}</h5>
+                ${empresa ? `<p class="text-[10px] text-slate-500 truncate">${empresa}</p>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-xs font-bold ${esPag ? 'text-emerald-600' : 'text-rose-600'}">-${fmtE(cant)}</span>
+                <span class="block text-[9px] font-semibold text-slate-400">${esPag ? 'Pagado' : 'Pendiente'}</span>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      htmlMobile += `</div></div></div>`;
+
+      cont.innerHTML = htmlDesktop + htmlMobile;
+    }
     function abrirCalculadora() {
       document.getElementById("modal-calculadora").classList.remove("hidden");
       document.body.classList.add("overflow-hidden");
