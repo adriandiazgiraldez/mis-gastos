@@ -2219,10 +2219,13 @@
           </div>
         </div>
 
-        <!-- Buscador Desplegable en Móvil/Web -->
+        <!-- Buscador Desplegable en Móvil/Web con botón 'X' para limpiar -->
         <div id="cal-modal-buscador-box" class="hidden relative w-full pt-0.5 pb-1">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-400"></i>
-          <input type="text" id="cal-modal-input-search" oninput="filtrarPorTextoCalModal(this.value)" placeholder="Buscar gasto por concepto o empresa…" class="w-full bg-slate-100 border border-slate-200 rounded-full pl-8 pr-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-400 transition" autocomplete="off">
+          <input type="text" id="cal-modal-input-search" oninput="actualizarInputBuscadorCalModal(this.value)" placeholder="Buscar gasto por concepto o empresa…" class="w-full bg-slate-100 border border-slate-200 rounded-full pl-8 pr-8 py-1.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-400 transition" autocomplete="off">
+          <button type="button" id="btn-limpiar-search-cal" onclick="limpiarBuscadorCalModal()" title="Limpiar búsqueda" class="hidden absolute right-2.5 top-2 w-5 h-5 rounded-full bg-slate-300 hover:bg-slate-400 text-slate-600 flex items-center justify-center transition active:scale-90">
+            <i class="fa-solid fa-xmark text-[11px]"></i>
+          </button>
         </div>
 
         <!-- Fila 2: Pestañas de Vista iOS (Agenda, Día, Mes, Año, Hoy) -->
@@ -5498,9 +5501,29 @@
       }
     }
 
-    function filtrarPorTextoCalModal(val) {
+    function actualizarInputBuscadorCalModal(val) {
+      const btnX = document.getElementById("btn-limpiar-search-cal");
+      if (btnX) {
+        btnX.classList.toggle("hidden", !val);
+      }
       calModalTextoBusqueda = (val || "").toLowerCase().trim();
       renderizarCalendarioModal();
+    }
+
+    function limpiarBuscadorCalModal() {
+      const input = document.getElementById("cal-modal-input-search");
+      const btnX = document.getElementById("btn-limpiar-search-cal");
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      if (btnX) btnX.classList.add("hidden");
+      calModalTextoBusqueda = "";
+      renderizarCalendarioModal();
+    }
+
+    function filtrarPorTextoCalModal(val) {
+      actualizarInputBuscadorCalModal(val);
     }
 
     function cambiarVistaCalModal(vista) {
@@ -5586,8 +5609,11 @@
         return "bg-slate-300";
       };
 
-      // Recopilar gastos de todo el año/mes
+      // Recopilar gastos de todo el año/mes englobando BBVA y El Corte Inglés al día 1 del mes siguiente
       const mapaGastosPorDia = {};
+      let tieneCierreFinMesPrevioEnDiaUno = false;
+      let diaUltimoMesPrevio = new Date(ano, mesIdx, 0).getDate(); // 31, 30 o 28/29 según el mes anterior
+
       filasGlobales.forEach(fila => {
         const per = idxPeriodicidad !== -1 ? (fila[idxPeriodicidad] || "").toString().trim().toLowerCase() : "";
         if (per.includes("aplazado") || per.includes("sin fecha")) return;
@@ -5602,21 +5628,39 @@
           if (!con.includes(calModalTextoBusqueda) && !emp.includes(calModalTextoBusqueda)) return;
         }
 
-        const esPag = idxPagado !== -1 && (fila[idxPagado] || "").toString().trim().toUpperCase() === "SI";
-        const valFecPago = idxFechaPago !== -1 ? (fila[idxFechaPago] || "").toString().trim() : "";
-        let diaNum = idxDia !== -1 ? (parseInt(fila[idxDia], 10) || 1) : 1;
+        const conUpper = idxConcepto !== -1 ? (fila[idxConcepto] || "").toString().trim().toUpperCase() : "";
+        const empUpper = idxEmpresa !== -1 ? (fila[idxEmpresa] || "").toString().trim().toUpperCase() : "";
+        const esCierreAnterior = conUpper.includes("CORTE ING") || empUpper.includes("CORTE ING") || conUpper.includes("ECI") || empUpper.includes("ECI") || conUpper.includes("BBVA") || empUpper.includes("BBVA");
 
-        if (esPag && valFecPago) {
-          const partes = valFecPago.includes("-") ? valFecPago.split("-") : (valFecPago.includes("/") ? valFecPago.split("/") : null);
-          if (partes && partes.length === 3) {
-            const dExtraido = partes[0].length === 4 ? parseInt(partes[2], 10) : parseInt(partes[0], 10);
-            if (!isNaN(dExtraido)) diaNum = dExtraido;
+        let diaNum = 1;
+        if (esCierreAnterior) {
+          diaNum = 1; // Englobar siempre en el día 1 del mes correspondiente
+          tieneCierreFinMesPrevioEnDiaUno = true;
+        } else {
+          const esPag = idxPagado !== -1 && (fila[idxPagado] || "").toString().trim().toUpperCase() === "SI";
+          const valFecPago = idxFechaPago !== -1 ? (fila[idxFechaPago] || "").toString().trim() : "";
+          diaNum = idxDia !== -1 ? (parseInt(fila[idxDia], 10) || 1) : 1;
+
+          if (esPag && valFecPago) {
+            const partes = valFecPago.includes("-") ? valFecPago.split("-") : (valFecPago.includes("/") ? valFecPago.split("/") : null);
+            if (partes && partes.length === 3) {
+              const dExtraido = partes[0].length === 4 ? parseInt(partes[2], 10) : parseInt(partes[0], 10);
+              if (!isNaN(dExtraido)) diaNum = dExtraido;
+            }
           }
         }
 
         if (!mapaGastosPorDia[diaNum]) mapaGastosPorDia[diaNum] = [];
         mapaGastosPorDia[diaNum].push(fila);
       });
+
+      // Rótulo para el día 1 si contiene gastos de BBVA o El Corte Inglés (ej. "31 / 1" o "28 / 1")
+      const formatearNumeroDiaVisual = (d) => {
+        if (d === 1 && tieneCierreFinMesPrevioEnDiaUno) {
+          return `${diaUltimoMesPrevio} / 1`;
+        }
+        return `${d}`;
+      };
 
       const hoy = new Date();
       const esMesHoy = (hoy.getFullYear() === ano && hoy.getMonth() === mesIdx);
@@ -5659,7 +5703,11 @@
 
         let htmlAgenda = `<div class="space-y-4 max-w-3xl mx-auto">`;
         diasConGastos.forEach(d => {
-          const lista = mapaGastosPorDia[d] || [];
+          const lista = [...(mapaGastosPorDia[d] || [])].sort((a, b) => {
+            const nomA = idxConcepto !== -1 ? (a[idxConcepto] || "").toString().trim() : "";
+            const nomB = idxConcepto !== -1 ? (b[idxConcepto] || "").toString().trim() : "";
+            return nomA.localeCompare(nomB, "es", { sensitivity: "base", numeric: true });
+          });
           const totalDia = lista.reduce((acc, f) => acc + parseC(f), 0);
           const esHoy = esMesHoy && (d === diaHoyNum);
 
@@ -5686,7 +5734,11 @@
       // ==================== VISTA 2: DÍA ====================
       if (calModalVistaActiva === "dia") {
         const diaSel = calModalDiaSeleccionadoMovil || (esMesHoy ? diaHoyNum : 1);
-        const listaDia = mapaGastosPorDia[diaSel] || [];
+        const listaDia = [...(mapaGastosPorDia[diaSel] || [])].sort((a, b) => {
+          const nomA = idxConcepto !== -1 ? (a[idxConcepto] || "").toString().trim() : "";
+          const nomB = idxConcepto !== -1 ? (b[idxConcepto] || "").toString().trim() : "";
+          return nomA.localeCompare(nomB, "es", { sensitivity: "base", numeric: true });
+        });
         const totalDia = listaDia.reduce((acc, f) => acc + parseC(f), 0);
 
         let htmlDia = `
@@ -5805,7 +5857,7 @@
         htmlDesktop += `
           <div class="bg-white ${esFinDeSemana ? 'bg-[#fdf2f8]/60' : ''} ${esHoyCelda ? 'ring-2 ring-indigo-500 z-10' : ''} min-h-[110px] p-1.5 flex flex-col justify-between hover:bg-slate-50/90 transition">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-xs ${claseDiaNumero}">${d}</span>
+              <span class="text-xs ${claseDiaNumero} whitespace-nowrap px-1">${formatearNumeroDiaVisual(d)}</span>
               ${totalDia > 0 ? `<span class="text-[10px] font-bold text-slate-600 tabular-nums">-${fmtE(totalDia)}</span>` : ''}
             </div>
             <div class="space-y-1 overflow-y-auto max-h-[82px] pr-0.5">
@@ -5841,8 +5893,8 @@
       }
 
       let htmlMobile = `
-        <div class="block md:hidden space-y-3">
-          <div class="bg-white border border-slate-200/90 rounded-2xl p-2.5 shadow-2xs">
+        <div class="block md:hidden flex flex-col h-full space-y-3 pb-2">
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-2.5 shadow-2xs shrink-0">
             <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-1">
               <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div>
               <div class="text-rose-500">S</div><div class="text-rose-500">D</div>
@@ -5870,9 +5922,13 @@
           clasesBtn = "border-2 border-rose-500 text-rose-600 font-bold";
         }
 
+        const rotuloDiaMobile = formatearNumeroDiaVisual(d);
+        const esCompuesto = rotuloDiaMobile.includes("/");
+        const estiloAncho = esCompuesto ? "w-11 h-7 rounded-full text-[10px]" : "w-8 h-8 rounded-full text-xs";
+
         htmlMobile += `
-          <button type="button" onclick="calModalDiaSeleccionadoMovil = ${d}; renderizarCalendarioModal();" class="relative w-8 h-8 mx-auto rounded-full flex flex-col items-center justify-center text-xs font-semibold transition ${clasesBtn}">
-            <span>${d}</span>
+          <button type="button" onclick="calModalDiaSeleccionadoMovil = ${d}; renderizarCalendarioModal();" class="relative ${estiloAncho} mx-auto flex flex-col items-center justify-center font-semibold transition ${clasesBtn}">
+            <span class="leading-none whitespace-nowrap">${rotuloDiaMobile}</span>
             ${tieneGastos ? `<span class="absolute bottom-0.5 w-1 h-1 rounded-full ${esSel || esHoy ? 'bg-amber-300' : 'bg-rose-500'}"></span>` : ''}
           </button>
         `;
@@ -5880,17 +5936,24 @@
 
       htmlMobile += `</div></div>`;
 
-      // Detalle del día seleccionado en móvil
-      const gastosDiaSel = mapaGastosPorDia[calModalDiaSeleccionadoMovil] || [];
+      // Detalle del día seleccionado en móvil (aprovecha todo el espacio vertical disponible)
+      const gastosDiaSel = [...(mapaGastosPorDia[calModalDiaSeleccionadoMovil] || [])];
       const totalDiaSel = gastosDiaSel.reduce((acc, f) => acc + parseC(f), 0);
 
+      // Ordenar las tarjetas por orden alfabético estricto según Concepto / Empresa
+      gastosDiaSel.sort((a, b) => {
+        const nomA = idxConcepto !== -1 ? (a[idxConcepto] || "").toString().trim() : "";
+        const nomB = idxConcepto !== -1 ? (b[idxConcepto] || "").toString().trim() : "";
+        return nomA.localeCompare(nomB, "es", { sensitivity: "base", numeric: true });
+      });
+
       htmlMobile += `
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-            <span class="text-xs font-bold text-slate-800">Día ${calModalDiaSeleccionadoMovil} de ${mesTexto.toLowerCase()}</span>
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs space-y-2.5 flex-1 flex flex-col min-h-0">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-100 shrink-0">
+            <span class="text-xs font-bold text-slate-800">Día ${formatearNumeroDiaVisual(calModalDiaSeleccionadoMovil)} de ${mesTexto.toLowerCase()}</span>
             <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-lg">-${fmtE(totalDiaSel)}</span>
           </div>
-          <div class="space-y-2 max-h-56 overflow-y-auto">
+          <div class="space-y-2 overflow-y-auto flex-1 min-h-0 pr-0.5">
       `;
 
       if (gastosDiaSel.length === 0) {
