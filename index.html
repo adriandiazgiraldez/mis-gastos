@@ -12712,28 +12712,38 @@ const MAPA_COLORES_TIPO_INGRESO = {
       const empresaTxt = empresas.length === 1 ? empresas[0] : (empresas.length > 1 ? "Varias empresas" : "Sin empresa");
       const tipoTotalTxt = tipos.length === 1 ? tipos[0] : "Ingresos";
 
-      // Intentar cargar el favicon de la empresa para el encabezado
+      // Intentar cargar el favicon de la empresa para el encabezado (con respaldo CORS)
       let logoDataUrl = null;
       const favFila = idxFav !== -1 ? filas.find(f => (f[idxFav] || "").toString().trim() !== "") : null;
-      const favRaw = favFila ? favFila[idxFav].toString().trim() : "";
+      let favRaw = favFila ? favFila[idxFav].toString().trim() : "";
+      if (!favRaw && empresaTxt && empresaTxt !== "Varias empresas" && empresaTxt !== "Sin empresa") {
+        const iconosGuardados = JSON.parse(localStorage.getItem("mis_gastos_iconos") || "{}");
+        favRaw = obtenerFaviconDeSheet(empresaTxt) || iconosGuardados[empresaTxt.toUpperCase()] || "";
+      }
       if (favRaw) {
-        const dom = favRaw.startsWith("url:") ? favRaw.slice(4) : favRaw;
-        const urlLogo = `https://www.google.com/s2/favicons?domain=${dom}&sz=128`;
-        try {
-          logoDataUrl = await new Promise((resolve) => {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.onload = () => {
+        const dom = extraerDominioLimpio(favRaw.startsWith("url:") ? favRaw.slice(4) : favRaw);
+        const cargarImgDataUrl = (srcUrl) => new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            try {
               const canvas = document.createElement("canvas");
               canvas.width = img.width || 64;
               canvas.height = img.height || 64;
               canvas.getContext("2d").drawImage(img, 0, 0);
               resolve(canvas.toDataURL("image/png"));
-            };
-            img.onerror = () => resolve(null);
-            img.src = urlLogo;
-          });
-        } catch (e) { logoDataUrl = null; }
+            } catch (e) { resolve(null); }
+          };
+          img.onerror = () => resolve(null);
+          img.src = srcUrl;
+        });
+
+        if (dom) {
+          logoDataUrl = await cargarImgDataUrl(`https://www.google.com/s2/favicons?domain=${dom}&sz=128`);
+          if (!logoDataUrl) {
+            logoDataUrl = await cargarImgDataUrl(`https://icon.horse/icon/${dom}`);
+          }
+        }
       }
 
       // Encabezado vectorial
@@ -12810,6 +12820,22 @@ const MAPA_COLORES_TIPO_INGRESO = {
       doc.setFontSize(11);
       doc.setTextColor(6, 95, 70);
       doc.text(`Total de ${tipoTotalTxt} = ${fmtEuro(totalAcumulado)}`, 105, finalY + 8.5, { align: "center" });
+
+      // Pie de página: fecha y hora en el centro + paginación a la derecha
+      const totalPaginas = doc.internal.getNumberOfPages();
+      const ahoraPdf = new Date();
+      const diasSemPdf = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+      const mesesPdf = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      const fechaHoraPie = `${diasSemPdf[ahoraPdf.getDay()]}, ${ahoraPdf.getDate()} de ${mesesPdf[ahoraPdf.getMonth()]} de ${ahoraPdf.getFullYear()} - ${String(ahoraPdf.getHours()).padStart(2, "0")}:${String(ahoraPdf.getMinutes()).padStart(2, "0")}h`;
+
+      for (let p = 1; p <= totalPaginas; p++) {
+        doc.setPage(p);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(fechaHoraPie, 105, 287, { align: "center" });
+        doc.text(`${p}/${totalPaginas}`, 196, 287, { align: "right" });
+      }
 
       const nombreArchivo = `Informe_${tipoTotalTxt}_${usuarioTxt}_${anoTxt}.pdf`.replace(/\s+/g, "_");
       doc.save(nombreArchivo);
