@@ -25,6 +25,7 @@
     @media screen and (max-width: 767px) {
       /* Modales de formulario a pantalla completa en móvil */
       #modal-gasto,
+      #modal-filtros,
       #modal-combustible,
       #modal-mantenimiento,
       #modal-seguro,
@@ -34,6 +35,7 @@
       }
 
       #modal-gasto > div,
+      #modal-filtros > div,
       #modal-combustible > div,
       #modal-mantenimiento > div,
       #modal-seguro > div,
@@ -49,6 +51,7 @@
 
       /* Cabecera y pie de los formularios más amplios */
       #modal-gasto > div > div:first-child,
+      #modal-filtros > div > div:first-child,
       #modal-combustible > div > div:first-child,
       #modal-mantenimiento > div > div:first-child,
       #modal-seguro > div > div:first-child,
@@ -58,6 +61,7 @@
       }
 
       #modal-gasto h3,
+      #modal-filtros h3,
       #modal-combustible h3,
       #modal-mantenimiento h3,
       #modal-seguro h3,
@@ -70,6 +74,12 @@
       #modal-gasto input:not([type="checkbox"]):not([type="radio"]),
       #modal-gasto select,
       #modal-gasto textarea,
+      #modal-filtros input:not([type="checkbox"]):not([type="radio"]),
+      #modal-filtros select,
+      #modal-filtros #btn-filtro-concepto,
+      #modal-filtros #btn-filtro-empresa,
+      #modal-filtros #btn-filtro-categoria,
+      #modal-filtros #btn-calendario,
       #modal-combustible input:not([type="checkbox"]):not([type="radio"]),
       #modal-combustible select,
       #modal-mantenimiento input:not([type="checkbox"]):not([type="radio"]),
@@ -93,6 +103,7 @@
 
       /* Etiquetas (labels) más claras */
       #modal-gasto form label,
+      #modal-filtros label,
       #modal-combustible form label,
       #modal-mantenimiento form label,
       #modal-seguro form label,
@@ -101,6 +112,12 @@
       #modal-renovar-seguro label {
         font-size: 13px !important;
         margin-bottom: 6px !important;
+      }
+
+      /* Botón Aplicar filtros y botones de acción de filtros más cómodos en móvil */
+      #modal-filtros button[onclick="cerrarModalFiltros()"] {
+        font-size: 15px !important;
+        min-height: 46px !important;
       }
 
       /* Botones de acción (Cancelar / Guardar / Eliminar) más cómodos para el dedo */
@@ -267,7 +284,13 @@
       #modal-vehiculos input,
       #modal-vehiculos select,
       #modal-popup-eci input,
-      #modal-renovar-seguro input {
+      #modal-renovar-seguro input,
+      #modal-filtros input:not([type="checkbox"]):not([type="radio"]),
+      #modal-filtros select,
+      #modal-filtros #btn-filtro-concepto,
+      #modal-filtros #btn-filtro-empresa,
+      #modal-filtros #btn-filtro-categoria,
+      #modal-filtros #btn-calendario {
         border: 1.5px solid #0f172a !important;
         background-color: #e2e8f0 !important;
       }
@@ -533,47 +556,47 @@
             <div class="p-3.5 sm:p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <!-- Buscador a la izquierda -->
               <div class="relative flex-1 min-w-[200px] max-w-xl">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-xs text-slate-400"></i>
-                <input type="text" id="buscador-gastos" oninput="filtrarTabla()" placeholder="Buscar por concepto, mes, notas..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-800 focus:outline-none focus:border-slate-400 focus:bg-white transition">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 sm:left-3.5 top-3.5 sm:top-3 text-sm sm:text-xs text-slate-400"></i>
+                <input type="text" id="buscador-gastos" oninput="filtrarTabla()" placeholder="Buscar por concepto, mes, notas..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-xl pl-10 sm:pl-9 pr-4 py-3 sm:py-2 text-base sm:text-xs text-slate-800 focus:outline-none focus:border-slate-400 focus:bg-white transition">
               </div>
 
-              <!-- Derecha: Botón Filtrar, Botón Hoy y Contador de registros -->
+              <!-- Derecha: Botón Filtrar, Limpiar, Calendario y Calculadora -->
               <div class="flex items-center gap-2.5 shrink-0 ml-auto">
-                <button type="button" onclick="abrirModalFiltros()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95 shadow-xs">
-                  <i class="fa-solid fa-sliders text-[11px]"></i>
+                <button type="button" onclick="abrirModalFiltros()" class="inline-flex items-center gap-2 sm:gap-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl sm:rounded-xl px-4 sm:px-3 py-2.5 sm:py-2 text-sm sm:text-xs font-semibold transition active:scale-95 shadow-xs">
+                  <i class="fa-solid fa-sliders text-sm sm:text-[11px]"></i>
                   <span>Filtrar</span>
                 </button>
 
-                <button type="button" onclick="limpiarFiltros()" id="btn-limpiar-filtros" title="Limpiar todos los filtros" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-95">
-                  <i class="fa-solid fa-arrow-rotate-left"></i>
+                <button type="button" onclick="limpiarFiltros()" id="btn-limpiar-filtros" title="Limpiar todos los filtros" class="inline-flex items-center gap-2 sm:gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-2xl sm:rounded-xl px-4 sm:px-3 py-2.5 sm:py-2 text-sm sm:text-xs font-semibold transition active:scale-95">
+                  <i class="fa-solid fa-arrow-rotate-left text-sm sm:text-xs"></i>
                   <span>Limpiar</span>
                 </button>
 
                 <!-- Botón Calendario Mensual iOS -->
-                <button type="button" onclick="abrirCalendarioMensualCompleto()" id="btn-abrir-calendario-mes" title="Ver Calendario de Gastos" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 shadow-2xs">
-                  <i class="fa-regular fa-calendar-days text-sm"></i>
+                <button type="button" onclick="abrirCalendarioMensualCompleto()" id="btn-abrir-calendario-mes" title="Ver Calendario de Gastos" class="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-2xl sm:rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 shadow-2xs">
+                  <i class="fa-regular fa-calendar-days text-lg sm:text-sm"></i>
                 </button>
 
                 <!-- Botón Calculadora iOS -->
-                <button type="button" onclick="abrirCalculadora()" id="btn-abrir-calculadora" title="Calculadora" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 shadow-2xs">
-                  <i class="fa-solid fa-calculator text-sm"></i>
+                <button type="button" onclick="abrirCalculadora()" id="btn-abrir-calculadora" title="Calculadora" class="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-2xl sm:rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 shadow-2xs">
+                  <i class="fa-solid fa-calculator text-lg sm:text-sm"></i>
                 </button>
               </div>
             </div>
 
-            <div class="py-2 px-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between sm:justify-center relative gap-3">
+            <div class="py-2.5 sm:py-2 px-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between sm:justify-center relative gap-3">
               <div class="flex items-center justify-center gap-3 mx-auto">
-                <button type="button" onclick="navegarMesAnterior()" title="Mes anterior (←)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
-                  <i class="fa-solid fa-chevron-left text-xs font-bold"></i>
+                <button type="button" onclick="navegarMesAnterior()" title="Mes anterior (←)" class="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-xl sm:rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
+                  <i class="fa-solid fa-chevron-left text-sm sm:text-xs font-bold"></i>
                 </button>
-                <div id="titulo-mes-ano-actual" class="text-xs font-bold uppercase tracking-wider text-slate-700 select-none"></div>
-                <button type="button" onclick="navegarMesSiguiente()" title="Mes siguiente (→)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
-                  <i class="fa-solid fa-chevron-right text-xs font-bold"></i>
+                <div id="titulo-mes-ano-actual" class="text-sm sm:text-xs font-bold uppercase tracking-wider text-slate-700 select-none"></div>
+                <button type="button" onclick="navegarMesSiguiente()" title="Mes siguiente (→)" class="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-xl sm:rounded-lg hover:bg-slate-200/70 text-slate-600 transition active:scale-90">
+                  <i class="fa-solid fa-chevron-right text-sm sm:text-xs font-bold"></i>
                 </button>
               </div>
               <!-- Botón Orden Cronológico (Más reciente / Más antigua) -->
-              <button type="button" id="btn-orden-gastos" onclick="conmutarOrdenGastos()" title="Cambiar orden: más reciente / más antigua" class="sm:absolute sm:right-4 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition active:scale-95">
-                <i id="icono-orden-gastos" class="fa-solid fa-arrow-down-wide-short text-indigo-600 text-[11px]"></i>
+              <button type="button" id="btn-orden-gastos" onclick="conmutarOrdenGastos()" title="Cambiar orden: más reciente / más antigua" class="sm:absolute sm:right-4 inline-flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-2xl sm:rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition active:scale-95">
+                <i id="icono-orden-gastos" class="fa-solid fa-arrow-down-wide-short text-indigo-600 text-base sm:text-[11px]"></i>
                 <span id="texto-orden-gastos" class="hidden sm:inline text-[11px]">Más recientes</span>
               </button>
             </div>
@@ -1601,7 +1624,7 @@
         </button>
       </div>
 
-      <div class="p-5 space-y-4 text-xs">
+      <div class="p-5 space-y-4 text-xs overflow-y-auto flex-1">
         <!-- Buscador general (cualquier campo, sin distinguir tildes) -->
         <div>
           <label class="block text-[11px] font-semibold text-slate-500 mb-1">Buscar en cualquier campo</label>
