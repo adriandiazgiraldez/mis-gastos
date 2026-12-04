@@ -3167,12 +3167,12 @@
           <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Usuario</label>
           <div class="relative grid grid-cols-2 bg-slate-100 border border-slate-200 rounded-2xl p-1 select-none">
             <div id="filtro-ing-usuario-slider" class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm border border-slate-200/80 transition-transform duration-300 ease-out"></div>
-            <button type="button" onclick="seleccionarUsuarioFiltroIngreso('ADRIÁN')" id="btn-filtro-ing-usr-adrian" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-bold text-slate-900 transition">
-              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/adrian.png" alt="Adrián" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+            <button type="button" onclick="seleccionarUsuarioFiltroIngreso('ADRIÁN')" id="btn-filtro-ing-usr-adrian" class="relative z-10 flex items-center justify-center gap-2.5 py-2 px-3 rounded-xl text-xs font-bold text-slate-900 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/adrian.png" alt="Adrián" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border border-slate-200 shrink-0">
               <span>ADRIÁN</span>
             </button>
-            <button type="button" onclick="seleccionarUsuarioFiltroIngreso('PEPI')" id="btn-filtro-ing-usr-pepi" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-semibold text-slate-500 transition">
-              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/pepi.png" alt="Pepi" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+            <button type="button" onclick="seleccionarUsuarioFiltroIngreso('PEPI')" id="btn-filtro-ing-usr-pepi" class="relative z-10 flex items-center justify-center gap-2.5 py-2 px-3 rounded-xl text-xs font-semibold text-slate-500 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/pepi.png" alt="Pepi" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border border-slate-200 shrink-0">
               <span>PEPI</span>
             </button>
           </div>
@@ -3194,40 +3194,21 @@
           </div>
         </div>
 
-        <!-- Rango de Meses -->
+        <!-- Mes y Año en la misma fila -->
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mes desde</label>
-            <select id="filtro-ing-mes-desde" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
-              <option value="">Cualquiera</option>
-              <option value="0">ENERO</option><option value="1">FEBRERO</option><option value="2">MARZO</option><option value="3">ABRIL</option>
-              <option value="4">MAYO</option><option value="5">JUNIO</option><option value="6">JULIO</option><option value="7">AGOSTO</option>
-              <option value="8">SEPTIEMBRE</option><option value="9">OCTUBRE</option><option value="10">NOVIEMBRE</option><option value="11">DICIEMBRE</option>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mes</label>
+            <select id="filtro-ing-modal-mes" onchange="sincronizarMesAnoModalIng('mes', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Todos los meses</option>
+              <option>ENERO</option><option>FEBRERO</option><option>MARZO</option><option>ABRIL</option>
+              <option>MAYO</option><option>JUNIO</option><option>JULIO</option><option>AGOSTO</option>
+              <option>SEPTIEMBRE</option><option>OCTUBRE</option><option>NOVIEMBRE</option><option>DICIEMBRE</option>
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mes hasta</label>
-            <select id="filtro-ing-mes-hasta" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
-              <option value="">Cualquiera</option>
-              <option value="0">ENERO</option><option value="1">FEBRERO</option><option value="2">MARZO</option><option value="3">ABRIL</option>
-              <option value="4">MAYO</option><option value="5">JUNIO</option><option value="6">JULIO</option><option value="7">AGOSTO</option>
-              <option value="8">SEPTIEMBRE</option><option value="9">OCTUBRE</option><option value="10">NOVIEMBRE</option><option value="11">DICIEMBRE</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Rango de Años -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Año desde</label>
-            <select id="filtro-ing-ano-desde" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
-              <option value="">Cualquiera</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Año hasta</label>
-            <select id="filtro-ing-ano-hasta" onchange="filtrarTablaIngresos()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
-              <option value="">Cualquiera</option>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Año</label>
+            <select id="filtro-ing-modal-ano" onchange="sincronizarMesAnoModalIng('ano', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 font-medium focus:outline-none focus:border-slate-400">
+              <option value="">Todos los años</option>
             </select>
           </div>
         </div>
@@ -11777,6 +11758,13 @@ function abrirModalSelectorRapidoFecha() {
       filtrarTablaIngresos();
     }
 
+    function sincronizarMesAnoModalIng(campo, valor) {
+      const idDestino = campo === "mes" ? "filtro-ing-mes" : "filtro-ing-ano";
+      const el = document.getElementById(idDestino);
+      if (el) el.value = valor;
+      filtrarTablaIngresos();
+    }
+
     function seleccionarUsuarioFiltroIngreso(nombre) {
       const val = (nombre || "ADRIÁN").toUpperCase().includes("PEPI") ? "PEPI" : "ADRIÁN";
       const selUsr = document.getElementById("filtro-ing-usuario");
@@ -11789,15 +11777,41 @@ function abrirModalSelectorRapidoFecha() {
         slider.style.transform = val === "PEPI" ? "translateX(100%)" : "translateX(0%)";
       }
       if (btnAdrian && btnPepi) {
-        btnAdrian.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "ADRIÁN" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
-        btnPepi.className = `relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs transition ${val === "PEPI" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
+        btnAdrian.className = `relative z-10 flex items-center justify-center gap-2.5 py-2 px-3 rounded-xl text-xs transition ${val === "ADRIÁN" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
+        btnPepi.className = `relative z-10 flex items-center justify-center gap-2.5 py-2 px-3 rounded-xl text-xs transition ${val === "PEPI" ? "font-bold text-slate-900" : "font-semibold text-slate-500"}`;
       }
+
+      // Por defecto: Nómina + Ayuntamiento de Huelva (ADRIÁN) o Correos y Telégrafos (PEPI)
+      const selTipo = document.getElementById("filtro-ing-tipo");
+      const selEmp = document.getElementById("filtro-ing-empresa");
+      if (selTipo) {
+        const optNomina = [...selTipo.options].find(o => quitarAcentos(o.value) === "nomina");
+        if (optNomina) selTipo.value = optNomina.value;
+      }
+      if (selEmp) {
+        const empBuscada = val === "PEPI" ? "correos" : "ayuntamiento de huelva";
+        const optEmp = [...selEmp.options].find(o => quitarAcentos(o.value).includes(empBuscada));
+        if (optEmp) selEmp.value = optEmp.value;
+      }
+
       filtrarTablaIngresos();
     }
 
     function abrirModalFiltrosIngresos() {
       const selUsr = document.getElementById("filtro-ing-usuario");
       const usrActual = (selUsr && selUsr.value) ? selUsr.value : "ADRIÁN";
+
+      const selModalMes = document.getElementById("filtro-ing-modal-mes");
+      const selModalAno = document.getElementById("filtro-ing-modal-ano");
+      const selBarAno = document.getElementById("filtro-ing-ano");
+      if (selModalAno && selBarAno) {
+        selModalAno.innerHTML = selBarAno.innerHTML;
+        selModalAno.value = selBarAno.value;
+      }
+      if (selModalMes) {
+        selModalMes.value = document.getElementById("filtro-ing-mes")?.value || "";
+      }
+
       seleccionarUsuarioFiltroIngreso(usrActual);
       document.getElementById("modal-filtros-ingresos").classList.remove("hidden");
       document.body.classList.add("overflow-hidden");
@@ -11905,7 +11919,7 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("filtro-ing-ano").value = ahora.getFullYear().toString();
       document.getElementById("filtro-ing-mes").value = MESES_LISTA[ahora.getMonth()];
       document.getElementById("filtro-ing-usuario").value = "";
-      ["filtro-ing-tipo", "filtro-ing-empresa", "filtro-ing-mes-desde", "filtro-ing-mes-hasta", "filtro-ing-ano-desde", "filtro-ing-ano-hasta", "filtro-ing-fecha-desde", "filtro-ing-fecha-hasta"].forEach(id => {
+      ["filtro-ing-tipo", "filtro-ing-empresa", "filtro-ing-modal-mes", "filtro-ing-modal-ano", "filtro-ing-fecha-desde", "filtro-ing-fecha-hasta"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
       });
