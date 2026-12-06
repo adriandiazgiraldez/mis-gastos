@@ -713,23 +713,54 @@
         <!-- VISTA: INGRESOS -->
         <section id="vista-ingresos" class="oculto space-y-6">
 
-          <!-- Tarjetas Resumen -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Total del Mes</span>
-              <p id="stat-ing-mes" class="text-2xl font-bold text-emerald-600 mt-1">0,00 €</p>
+          <!-- Tarjetas Resumen: Dos filas de 4 tarjetas -->
+          <div class="space-y-4">
+            <!-- 1ª Fila: Total Hoy, Total Mes, Total Año y Total Acumulado -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-600">Total Hoy</span>
+                <p id="stat-ing-hoy" class="text-xl sm:text-2xl font-bold text-sky-600 mt-1">0,00 €</p>
+                <span id="sub-ing-hoy" class="text-[10px] text-slate-400 truncate block">Ingresos del día</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Total Mes</span>
+                <p id="stat-ing-mes" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">0,00 €</p>
+                <span id="sub-ing-mes" class="text-[10px] text-slate-400 truncate block">Mes seleccionado</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Total Año</span>
+                <p id="stat-ing-ano" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
+                <span id="sub-ing-ano" class="text-[10px] text-slate-400 truncate block">Año seleccionado</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Acumulado</span>
+                <p id="stat-ing-historico" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
+                <span class="text-[10px] text-slate-400 truncate block">Todos los años registrados</span>
+              </div>
             </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Total del Año</span>
-              <p id="stat-ing-ano" class="text-2xl font-bold text-indigo-600 mt-1">0,00 €</p>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Media Mensual</span>
-              <p id="stat-ing-media" class="text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
-            </div>
-            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registros del Mes</span>
-              <p id="stat-ing-registros" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+
+            <!-- 2ª Fila: Mayor Ingresos, Menor Ingresos, Media Mensual y Media por Día -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Mayor Ingresos</span>
+                <p id="stat-ing-mes-max" class="text-base sm:text-lg font-bold text-slate-900 mt-1 truncate">—</p>
+                <span id="sub-ing-mes-max" class="text-[10px] text-emerald-600 font-semibold truncate block">0,00 €</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-500">Menor Ingresos</span>
+                <p id="stat-ing-mes-min" class="text-base sm:text-lg font-bold text-slate-900 mt-1 truncate">—</p>
+                <span id="sub-ing-mes-min" class="text-[10px] text-rose-600 font-semibold truncate block">0,00 €</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Media Mensual</span>
+                <p id="stat-ing-media" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">0,00 €</p>
+                <span class="text-[10px] text-slate-400 truncate block">Promedio mensual del año</span>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Media por Día</span>
+                <p id="stat-ing-media-dia" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1">0,00 €</p>
+                <span id="sub-ing-media-dia" class="text-[10px] text-slate-400 truncate block">Promedio diario del año</span>
+              </div>
             </div>
           </div>
 
@@ -12730,18 +12761,62 @@ function abrirModalSelectorRapidoFecha() {
       const btnPdf = document.getElementById("btn-descargar-pdfs-ingresos");
       if (btnPdf) btnPdf.classList.toggle("hidden", !hayAlgunPdf);
 
-      // KPIs
-      const anoRef = ano || new Date().getFullYear().toString();
+      // KPIs (8 tarjetas estilo Gastos Anuales)
+      const ahoraIng = new Date();
+      const hoyIsoIng = `${ahoraIng.getFullYear()}-${String(ahoraIng.getMonth() + 1).padStart(2, "0")}-${String(ahoraIng.getDate()).padStart(2, "0")}`;
+      const anoRef = ano || ahoraIng.getFullYear().toString();
       const filasAnoRef = filasSeccionActual.filter(f => idxAno === -1 || (f[idxAno] || "").toString().trim() === anoRef);
-      const totalAno = filasAnoRef.reduce((acc, f) => acc + parseCant(f), 0);
-      const mesesConIngreso = new Set(filasAnoRef.map(f => idxMes !== -1 ? (f[idxMes] || "").toString().trim().toUpperCase() : "").filter(Boolean)).size || 1;
+
+      let totalHoyIng = 0;
+      let countHoyIng = 0;
+      filasSeccionActual.forEach(f => {
+        if (obtenerFechaIsoIng(f) === hoyIsoIng) {
+          totalHoyIng += parseCant(f);
+          countHoyIng++;
+        }
+      });
+
       const totalMes = filtradas.reduce((acc, f) => acc + parseCant(f), 0);
+      const totalAno = filasAnoRef.reduce((acc, f) => acc + parseCant(f), 0);
+      const totalHistoricoIng = filasSeccionActual.reduce((acc, f) => acc + parseCant(f), 0);
+
+      const sumaPorMesIng = {};
+      filasAnoRef.forEach(f => {
+        const mNom = idxMes !== -1 ? (f[idxMes] || "").toString().trim().toUpperCase() : "";
+        if (mNom) sumaPorMesIng[mNom] = (sumaPorMesIng[mNom] || 0) + parseCant(f);
+      });
+
+      let maxMesIngNom = "—", maxMesIngCant = 0;
+      let minMesIngNom = "—", minMesIngCant = Infinity;
+      let mesesConIngreso = 0;
+      Object.keys(sumaPorMesIng).forEach(mNom => {
+        const val = sumaPorMesIng[mNom];
+        if (val > 0) {
+          mesesConIngreso++;
+          if (val > maxMesIngCant) { maxMesIngCant = val; maxMesIngNom = mNom; }
+          if (val < minMesIngCant) { minMesIngCant = val; minMesIngNom = mNom; }
+        }
+      });
+      if (minMesIngCant === Infinity) minMesIngCant = 0;
+
+      const anoIntIng = parseInt(anoRef, 10) || ahoraIng.getFullYear();
+      const diasAnoIng = ((anoIntIng % 4 === 0 && anoIntIng % 100 !== 0) || (anoIntIng % 400 === 0)) ? 366 : 365;
       const fmt = (n) => (n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
+      document.getElementById("stat-ing-hoy").textContent = fmt(totalHoyIng);
+      document.getElementById("sub-ing-hoy").textContent = countHoyIng > 0 ? `${countHoyIng} ingresos hoy` : "Sin ingresos hoy";
       document.getElementById("stat-ing-mes").textContent = fmt(totalMes);
+      document.getElementById("sub-ing-mes").textContent = `${mes ? mes.toLowerCase() : "todos"} ${anoRef}`;
       document.getElementById("stat-ing-ano").textContent = fmt(totalAno);
-      document.getElementById("stat-ing-media").textContent = fmt(totalAno / mesesConIngreso);
-      document.getElementById("stat-ing-registros").textContent = filtradas.length;
+      document.getElementById("sub-ing-ano").textContent = `Año ${anoRef}`;
+      document.getElementById("stat-ing-historico").textContent = fmt(totalHistoricoIng);
+      document.getElementById("stat-ing-mes-max").textContent = maxMesIngNom;
+      document.getElementById("sub-ing-mes-max").textContent = fmt(maxMesIngCant);
+      document.getElementById("stat-ing-mes-min").textContent = minMesIngNom;
+      document.getElementById("sub-ing-mes-min").textContent = fmt(minMesIngCant);
+      document.getElementById("stat-ing-media").textContent = fmt(totalAno / (mesesConIngreso || 1));
+      document.getElementById("stat-ing-media-dia").textContent = fmt(totalAno / diasAnoIng);
+      document.getElementById("sub-ing-media-dia").textContent = `Media en ${diasAnoIng} días`;
 
       renderizarIngresosBBVA(filtradas);
     }
