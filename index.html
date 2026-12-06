@@ -9634,6 +9634,31 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("form-concepto").value = valor;
       document.getElementById("dropdown-conceptos").classList.add("hidden");
 
+      const vUpper = (valor || "").trim().toUpperCase();
+      const esAnticipoNavidad = vUpper.includes("ANTICIPO DE NAVIDAD") || (vUpper.includes("CORTE ING") && vUpper.includes("NAVIDAD"));
+
+      if (esAnticipoNavidad) {
+        // Autocompletar Categoría y Empresa por defecto
+        const inpCat = document.getElementById("form-categoria");
+        const inpEmp = document.getElementById("form-empresa");
+        if (inpCat) inpCat.value = "Compras-Comercios";
+        if (inpEmp) inpEmp.value = "El Corte Inglés";
+
+        // Mostrar barra de switches y activar switch Anticipo de Navidad
+        const btnECI = document.getElementById("btn-toggle-intereses-eci");
+        if (btnECI) btnECI.classList.remove("hidden");
+
+        const tglNav = document.getElementById("toggle-anticipo-navidad");
+        const tglApl = document.getElementById("toggle-intereses-eci");
+        if (tglApl) tglApl.checked = false;
+        if (tglNav) {
+          tglNav.checked = true;
+          conmutarModoECI("navidad", true);
+        }
+      } else {
+        aplicarReglaElCorteInglesSiProcede();
+      }
+
       // Auto-completar URL Web concatenando con cualquier hoja
       const inputWeb = document.getElementById("form-url-web");
       if (inputWeb) {
@@ -9882,7 +9907,54 @@ function abrirModalSelectorRapidoFecha() {
       const panelCfg = document.getElementById("panel-config-tramos-eci");
       if (panelCfg) panelCfg.classList.add("hidden");
 
-      const baseActual = document.getElementById("form-eci-base").value || document.getElementById("form-cantidad").value || "";
+      let baseActual = document.getElementById("form-eci-base").value || document.getElementById("form-cantidad").value || "";
+
+      // Si es Anticipo de Navidad y aún no se ha escrito un precio en este formulario,
+      // calcular automáticamente el importe total que ya lleva dispuesto en la base de datos
+      if (modo === "navidad" && !baseActual) {
+        const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
+        const idxEmp = headersGlobales.findIndex(h => h.toLowerCase().includes("empresa"));
+        const idxPrecioProd = headersGlobales.findIndex(h => h.toLowerCase().includes("precio producto"));
+        const idxCant = headersGlobales.findIndex(h => h.toLowerCase().includes("cantidad"));
+        const idxCuota = headersGlobales.findIndex(h => h.toLowerCase().includes("cuota"));
+        const idxAno = headersGlobales.findIndex(h => h.toLowerCase().includes("año") || h.toLowerCase().includes("ano"));
+
+        const ahoraYear = new Date().getFullYear();
+        let acumuladoDisfrutado = 0;
+        const gruposContados = new Set();
+
+        filasGlobales.forEach(f => {
+          const con = idxCon !== -1 ? (f[idxCon] || "").toString().trim().toUpperCase() : "";
+          const emp = idxEmp !== -1 ? (f[idxEmp] || "").toString().trim().toUpperCase() : "";
+          const cuotaStr = idxCuota !== -1 ? (f[idxCuota] || "").toString().trim() : "";
+          const anoFila = idxAno !== -1 ? parseInt(f[idxAno], 10) : 0;
+
+          const esNavFila = con.includes("ANTICIPO DE NAVIDAD") || (emp.includes("CORTE ING") && con.includes("NAVIDAD"));
+          if (esNavFila && (anoFila >= ahoraYear)) {
+            const prProd = idxPrecioProd !== -1 ? parseFloat((f[idxPrecioProd] || "0").toString().replace(/[€\s]/g, "").replace(",", ".")) : 0;
+            const cant = idxCant !== -1 ? parseFloat((f[idxCant] || "0").toString().replace(/[€\s]/g, "").replace(",", ".")) : 0;
+
+            if (prProd > 0) {
+              const claveGrupo = `${con}_${prProd}`;
+              if (!gruposContados.has(claveGrupo)) {
+                gruposContados.add(claveGrupo);
+                acumuladoDisfrutado += prProd;
+              }
+            } else if (cant > 0) {
+              // Si está fraccionado en cuotas (ej. 1/3), se suma solo la primera cuota o el total estimado
+              if (!cuotaStr || cuotaStr.startsWith("1/")) {
+                const totalCuotas = cuotaStr.includes("/") ? parseInt(cuotaStr.split("/")[1], 10) : 1;
+                acumuladoDisfrutado += (cant * totalCuotas);
+              }
+            }
+          }
+        });
+
+        if (acumuladoDisfrutado > 0) {
+          baseActual = acumuladoDisfrutado.toFixed(2);
+        }
+      }
+
       document.getElementById("popup-eci-precio").value = baseActual;
 
       let cuotaTxt = (document.getElementById("form-cuota").value || "").trim();
@@ -9891,7 +9963,7 @@ function abrirModalSelectorRapidoFecha() {
       if (m && parseInt(m[1], 10) >= 1) nCuotas = parseInt(m[1], 10);
       document.getElementById("popup-eci-cuotas").value = nCuotas;
 
-      // Calcular o cargar comisión
+      // Calcular o cargar comisión automáticamente con el acumulado real
       if (baseActual) {
         actualizarImporteYComisionAutomaticaECI();
       } else {
@@ -10041,17 +10113,20 @@ function abrirModalSelectorRapidoFecha() {
       // 3. Ajuste de fecha según modalidad
       if (modoPopupECI === "navidad") {
         const ahora = new Date();
-        // Las compras de Navidad 2026 cobran su 1ª cuota en Febrero de 2027 (imputada en MARZO contable)
         let anoCobro = ahora.getFullYear();
+        // Si estamos a final de año (ej. Diciembre o Enero), el cobro es en Febrero del año próximo
         if (ahora.getMonth() >= 2) anoCobro++;
 
         const esBisiesto = (anoCobro % 4 === 0 && anoCobro % 100 !== 0) || (anoCobro % 400 === 0);
         const diaFeb = esBisiesto ? 29 : 28;
 
+        // Asignar casillas del formulario principal
         document.getElementById("form-dia").value = diaFeb;
         document.getElementById("form-fecha-pago").value = `${anoCobro}-02-${String(diaFeb).padStart(2, "0")}`;
-        document.getElementById("form-mes").value = "MARZO"; // Ciclo contable mes siguiente
+        document.getElementById("form-mes").value = "MARZO"; // Ciclo contable imputado a Marzo
         document.getElementById("form-ano").value = anoCobro.toString();
+        document.getElementById("form-categoria").value = "Compras-Comercios";
+        document.getElementById("form-empresa").value = "El Corte Inglés";
       } else {
         configurarFechaEciEstandar();
       }
