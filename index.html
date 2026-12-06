@@ -1310,26 +1310,41 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Concepto *</label>
-            <input type="text" id="form-concepto" required autocomplete="off"
-              onfocus="mostrarDropdownConceptos()" oninput="filtrarDropdownConceptos()"
-              placeholder=""
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <div class="relative">
+              <input type="text" id="form-concepto" required autocomplete="off"
+                onfocus="mostrarDropdownConceptos()" oninput="filtrarDropdownConceptos()"
+                placeholder=""
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-8 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="event.stopPropagation(); toggleDropdownConceptosForm();" tabindex="-1" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                <i id="icono-chevron-form-concepto" class="fa-solid fa-chevron-down text-[10px]"></i>
+              </button>
+            </div>
             <div id="dropdown-conceptos" class="hidden absolute left-0 w-full sm:w-[170%] md:w-[200%] max-w-[460px] mt-1 bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-56 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
           <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Categoría (opcional)</label>
-            <input type="text" id="form-categoria" autocomplete="off"
-              onfocus="mostrarDropdownCategorias()" oninput="filtrarDropdownCategorias()"
-              placeholder=""
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <div class="relative">
+              <input type="text" id="form-categoria" autocomplete="off"
+                onfocus="mostrarDropdownCategorias()" oninput="filtrarDropdownCategorias()"
+                placeholder=""
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-8 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="event.stopPropagation(); toggleDropdownCategoriasForm();" tabindex="-1" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                <i id="icono-chevron-form-categoria" class="fa-solid fa-chevron-down text-[10px]"></i>
+              </button>
+            </div>
             <div id="dropdown-categorias" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-lg max-h-48 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
           <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Empresa (opcional)</label>
-            <input type="text" id="form-empresa" autocomplete="off"
-              onfocus="mostrarDropdownEmpresas()" oninput="filtrarDropdownEmpresas(); aplicarReglaElCorteInglesSiProcede();"
-              placeholder=""
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <div class="relative">
+              <input type="text" id="form-empresa" autocomplete="off"
+                onfocus="mostrarDropdownEmpresas()" oninput="filtrarDropdownEmpresas(); aplicarReglaElCorteInglesSiProcede();"
+                placeholder=""
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-8 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+              <button type="button" onclick="event.stopPropagation(); toggleDropdownEmpresasForm();" tabindex="-1" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                <i id="icono-chevron-form-empresa" class="fa-solid fa-chevron-down text-[10px]"></i>
+              </button>
+            </div>
             <div id="dropdown-empresas" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-lg max-h-48 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
         </div>
@@ -4472,6 +4487,44 @@
 
       let htmlFinal = "";
 
+      // Mapa para inferir el denominador total y marcar la cuota final "FIN"
+      const mapaTotalCuotasConcepto = {};
+      if (idxConcepto !== -1 && idxCuota !== -1) {
+        filasGlobales.forEach(f => {
+          const cNom = (f[idxConcepto] || "").toString().trim().toUpperCase();
+          const cuotaStr = (f[idxCuota] || "").toString().trim();
+          if (!cNom || !cuotaStr) return;
+          const matchC = cuotaStr.match(/^(\d+)(?:\/(\d+))?$/);
+          if (matchC) {
+            const num = parseInt(matchC[1], 10);
+            const den = matchC[2] ? parseInt(matchC[2], 10) : num;
+            if (!mapaTotalCuotasConcepto[cNom] || den > mapaTotalCuotasConcepto[cNom]) {
+              mapaTotalCuotasConcepto[cNom] = den;
+            }
+          }
+        });
+      }
+
+      const formatearBadgeCuotaHtml = (cuotaRaw, conceptoNom) => {
+        if (!cuotaRaw) return "";
+        const cNomUpper = (conceptoNom || "").toString().trim().toUpperCase();
+        const match = cuotaRaw.toString().trim().match(/^(\d+)(?:\/(\d+))?$/);
+        if (!match) {
+          return `<span class="bg-sky-50 text-sky-700 border border-sky-200/80 text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0">${cuotaRaw}</span>`;
+        }
+        const num = parseInt(match[1], 10);
+        const den = match[2] ? parseInt(match[2], 10) : (mapaTotalCuotasConcepto[cNomUpper] || num);
+        const textoCuota = den > 1 ? `${num}/${den}` : `${num}`;
+        const esUltima = den > 1 && num === den;
+
+        return `
+          <div class="inline-flex items-center gap-1 shrink-0">
+            <span class="bg-sky-50 text-sky-700 border border-sky-200/80 text-[10px] font-bold px-1.5 py-0.2 rounded-md">${textoCuota}</span>
+            ${esUltima ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-black uppercase px-1.5 py-0.2 rounded-md shadow-2xs">FIN</span>` : ""}
+          </div>
+        `;
+      };
+
       const renderSeccionBBVA = (lista, esPagados) => {
         if (lista.length === 0) return "";
         const totalSeccion = lista.reduce((acc, f) => acc + parsearCantidad(f), 0);
@@ -4539,11 +4592,31 @@
         });
 
         let lineaHoyPuesta = false;
+        let ultimoAnoRenderizado = null;
+        const qActual = (document.getElementById("buscador-gastos")?.value || "").trim();
+        const mostrandoTodosLosAnos = !(document.getElementById("filtro-ano")?.value) || qActual !== "";
 
         fechasOrdenadas.forEach((claveFecha, idxClave) => {
           const grupoDia = mapaPorFecha[claveFecha];
           const peso = pesoDia(grupoDia.dia);
           const fechaTitulo = formatearFechaCabecera(grupoDia.dia, grupoDia.mesTexto, grupoDia.ano);
+
+          // Separador de año al filtrar por todos los años o realizar búsquedas generales
+          const anoGrupoStr = (grupoDia.ano || "").toString();
+          if (mostrandoTodosLosAnos && anoGrupoStr && anoGrupoStr !== ultimoAnoRenderizado) {
+            ultimoAnoRenderizado = anoGrupoStr;
+            bloque += `
+              <div class="flex items-center justify-center my-4 select-none">
+                <div class="flex items-center gap-3 w-full max-w-sm justify-center">
+                  <div class="h-0.5 bg-slate-300 flex-1 rounded-full"></div>
+                  <span class="px-4 py-1 text-xs font-black text-slate-800 bg-white/95 border border-slate-300 rounded-full shadow-2xs tracking-widest uppercase">
+                    — ${anoGrupoStr} —
+                  </span>
+                  <div class="h-0.5 bg-slate-300 flex-1 rounded-full"></div>
+                </div>
+              </div>
+            `;
+          }
 
           // Línea temporal "HOY" en recibos no pagados (solo en el mes actual)
           if (!esPagados && esMesYAnioActual && !lineaHoyPuesta && peso >= diaHoyNumero) {
@@ -4668,7 +4741,7 @@
                     <div class="min-w-0 flex-1 space-y-0.5">
                       <div class="flex items-center gap-2">
                         <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${conceptoVal}</h4>
-                        ${cuotaVal ? `<span class="bg-sky-50 text-sky-700 border border-sky-200/80 text-[10px] font-bold px-1.5 py-0.2 rounded-md shrink-0">${cuotaVal}</span>` : ""}
+                        ${cuotaVal ? formatearBadgeCuotaHtml(cuotaVal, conceptoVal) : ""}
                       </div>
                       ${textoSubtitulo ? `<p class="text-[11px] text-slate-500 truncate">${textoSubtitulo}</p>` : ""}
                       ${notasVal ? `<p class="text-[11px] text-blue-800 whitespace-normal line-clamp-2 leading-relaxed">${notasVal}</p>` : (!textoSubtitulo ? `<p class="text-[11px] text-slate-400 italic">Sin observaciones</p>` : "")}
@@ -4784,7 +4857,7 @@
                         ${ramaCorchete}
                         <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
                         <h5 class="text-xs font-semibold text-slate-800 truncate">${conceptoHija}</h5>
-                        ${cuotaHija ? `<span class="bg-sky-50 text-sky-700 border border-sky-200/70 text-[9px] font-bold px-1.5 rounded shrink-0">${cuotaHija}</span>` : ""}
+                        ${cuotaHija ? formatearBadgeCuotaHtml(cuotaHija, conceptoHija) : ""}
                       </div>
                       ${notasHija ? `<p class="text-[11px] text-blue-800 whitespace-normal line-clamp-2 leading-relaxed pl-8">${notasHija}</p>` : ""}
                     </div>
@@ -6955,7 +7028,7 @@ function abrirModalSelectorRapidoFecha() {
 
       let html = "";
       if (!q) {
-        html += `<button type="button" onclick="seleccionarFiltroConcepto('', 'Todos los conceptos', '<i class=\\'fa-solid fa-layer-group text-slate-400 text-xs\\'></i>')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition font-semibold">
+        html += `<button type="button" onclick="seleccionarFiltroConcepto('')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition font-semibold">
           <i class="fa-solid fa-layer-group text-slate-400 text-xs shrink-0"></i>
           <span>Todos los conceptos</span>
         </button>`;
@@ -6966,9 +7039,8 @@ function abrirModalSelectorRapidoFecha() {
       } else {
         filtrados.forEach(c => {
           const iconoHtml = obtenerHtmlIconoConcepto(c);
-          const cEscapado = c.replace(/'/g, "\\'");
-          const iconoHtmlEscapado = iconoHtml.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-          html += `<button type="button" onclick="seleccionarFiltroConcepto('${cEscapado}', '${cEscapado}', '${iconoHtmlEscapado}')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
+          const cEscapado = c.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          html += `<button type="button" onclick="seleccionarFiltroConcepto('${cEscapado}')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
             ${iconoHtml}
             <span class="truncate">${c}</span>
           </button>`;
@@ -6999,10 +7071,13 @@ function abrirModalSelectorRapidoFecha() {
       }
     }
 
-    function seleccionarFiltroConcepto(valor, texto, iconoHtml) {
-      document.getElementById("filtro-concepto").value = valor;
-      document.getElementById("filtro-concepto-texto").textContent = texto;
-      document.getElementById("filtro-concepto-icono").innerHTML = iconoHtml;
+    function seleccionarFiltroConcepto(valor) {
+      const v = (valor || "").trim();
+      document.getElementById("filtro-concepto").value = v;
+      document.getElementById("filtro-concepto-texto").textContent = v || "Todos los conceptos";
+      document.getElementById("filtro-concepto-icono").innerHTML = v 
+        ? obtenerHtmlIconoConcepto(v) 
+        : '<i class="fa-solid fa-layer-group text-slate-400 text-xs"></i>';
       document.getElementById("dropdown-menu-filtro-concepto").classList.add("hidden");
       filtrarTabla();
     }
@@ -7024,7 +7099,7 @@ function abrirModalSelectorRapidoFecha() {
 
       let html = "";
       if (!q) {
-        html += `<button type="button" onclick="seleccionarFiltroEmpresa('', 'Todas las empresas', '<i class=\\'fa-regular fa-building text-slate-400 text-xs\\'></i>')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition font-semibold">
+        html += `<button type="button" onclick="seleccionarFiltroEmpresa('')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition font-semibold">
           <i class="fa-regular fa-building text-slate-400 text-xs shrink-0"></i>
           <span>Todas las empresas</span>
         </button>`;
@@ -7035,9 +7110,8 @@ function abrirModalSelectorRapidoFecha() {
       } else {
         filtradas.forEach(emp => {
           const iconoHtml = obtenerHtmlIconoConcepto(emp);
-          const empEscapado = emp.replace(/'/g, "\\'");
-          const iconoHtmlEscapado = iconoHtml.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-          html += `<button type="button" onclick="seleccionarFiltroEmpresa('${empEscapado}', '${empEscapado}', '${iconoHtmlEscapado}')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
+          const empEscapado = emp.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          html += `<button type="button" onclick="seleccionarFiltroEmpresa('${empEscapado}')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
             ${iconoHtml}
             <span class="truncate">${emp}</span>
           </button>`;
@@ -7068,10 +7142,13 @@ function abrirModalSelectorRapidoFecha() {
       }
     }
 
-    function seleccionarFiltroEmpresa(valor, texto, iconoHtml) {
-      document.getElementById("filtro-empresa").value = valor;
-      document.getElementById("filtro-empresa-texto").textContent = texto;
-      document.getElementById("filtro-empresa-icono").innerHTML = iconoHtml;
+    function seleccionarFiltroEmpresa(valor) {
+      const v = (valor || "").trim();
+      document.getElementById("filtro-empresa").value = v;
+      document.getElementById("filtro-empresa-texto").textContent = v || "Todas las empresas";
+      document.getElementById("filtro-empresa-icono").innerHTML = v
+        ? obtenerHtmlIconoConcepto(v)
+        : '<i class="fa-regular fa-building text-slate-400 text-xs"></i>';
       document.getElementById("dropdown-menu-filtro-empresa").classList.add("hidden");
       filtrarTabla();
     }
@@ -7092,7 +7169,7 @@ function abrirModalSelectorRapidoFecha() {
 
       let html = "";
       if (!q) {
-        html += `<button type="button" onclick="seleccionarFiltroCategoria('', 'Todas las categorías', '<i class=\\'fa-solid fa-tag text-slate-400 text-xs\\'></i>')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition font-semibold">
+        html += `<button type="button" onclick="seleccionarFiltroCategoria('')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition font-semibold">
           <i class="fa-solid fa-tag text-slate-400 text-xs shrink-0"></i>
           <span>Todas las categorías</span>
         </button>`;
@@ -7102,8 +7179,8 @@ function abrirModalSelectorRapidoFecha() {
         html += `<div class="p-3 text-center text-xs text-slate-400">No se encontraron categorías</div>`;
       } else {
         filtradas.forEach(c => {
-          const cEscapado = c.replace(/'/g, "\\'");
-          html += `<button type="button" onclick="seleccionarFiltroCategoria('${cEscapado}', '${cEscapado}', '<i class=\\'fa-solid fa-tag text-slate-400 text-xs\\'></i>')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
+          const cEscapado = c.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          html += `<button type="button" onclick="seleccionarFiltroCategoria('${cEscapado}')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
             <i class="fa-solid fa-tag text-slate-400 text-xs shrink-0"></i>
             <span class="truncate">${c}</span>
           </button>`;
@@ -7134,10 +7211,11 @@ function abrirModalSelectorRapidoFecha() {
       }
     }
 
-    function seleccionarFiltroCategoria(valor, texto, iconoHtml) {
-      document.getElementById("filtro-categoria").value = valor;
-      document.getElementById("filtro-categoria-texto").textContent = texto;
-      document.getElementById("filtro-categoria-icono").innerHTML = iconoHtml;
+    function seleccionarFiltroCategoria(valor) {
+      const v = (valor || "").trim();
+      document.getElementById("filtro-categoria").value = v;
+      document.getElementById("filtro-categoria-texto").textContent = v || "Todas las categorías";
+      document.getElementById("filtro-categoria-icono").innerHTML = '<i class="fa-solid fa-tag text-slate-400 text-xs"></i>';
       document.getElementById("dropdown-menu-filtro-categoria").classList.add("hidden");
       filtrarTabla();
     }
@@ -7209,9 +7287,9 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("buscador-gastos").value = "";
       const buscadorModal = document.getElementById("buscador-modal-filtros");
       if (buscadorModal) buscadorModal.value = "";
-      seleccionarFiltroConcepto("", "Todos los conceptos", '<i class="fa-solid fa-layer-group text-slate-400 text-xs"></i>');
-      seleccionarFiltroEmpresa("", "Todas las empresas", '<i class="fa-regular fa-building text-slate-400 text-xs"></i>');
-      seleccionarFiltroCategoria("", "Todas las categorías", '<i class="fa-solid fa-tag text-slate-400 text-xs"></i>');
+      seleccionarFiltroConcepto("");
+      seleccionarFiltroEmpresa("");
+      seleccionarFiltroCategoria("");
 
       const ahora = new Date();
       document.getElementById("filtro-ano").value = ahora.getFullYear().toString();
@@ -9628,6 +9706,39 @@ function abrirModalSelectorRapidoFecha() {
           <span class="leading-snug break-words whitespace-normal text-[11px] font-medium">${c}</span>
         </button>`;
       }).join("");
+    }
+
+    function toggleDropdownConceptosForm() {
+      const drop = document.getElementById("dropdown-conceptos");
+      if (!drop) return;
+      if (drop.classList.contains("hidden")) {
+        mostrarDropdownConceptos();
+        document.getElementById("form-concepto")?.focus();
+      } else {
+        drop.classList.add("hidden");
+      }
+    }
+
+    function toggleDropdownCategoriasForm() {
+      const drop = document.getElementById("dropdown-categorias");
+      if (!drop) return;
+      if (drop.classList.contains("hidden")) {
+        mostrarDropdownCategorias();
+        document.getElementById("form-categoria")?.focus();
+      } else {
+        drop.classList.add("hidden");
+      }
+    }
+
+    function toggleDropdownEmpresasForm() {
+      const drop = document.getElementById("dropdown-empresas");
+      if (!drop) return;
+      if (drop.classList.contains("hidden")) {
+        mostrarDropdownEmpresas();
+        document.getElementById("form-empresa")?.focus();
+      } else {
+        drop.classList.add("hidden");
+      }
     }
 
     function seleccionarConceptoDropdown(valor) {
