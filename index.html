@@ -9787,16 +9787,58 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("dropdown-conceptos").classList.add("hidden");
 
       const vUpper = (valor || "").trim().toUpperCase();
+      const inpCat = document.getElementById("form-categoria");
+      const inpEmp = document.getElementById("form-empresa");
+      const inputWeb = document.getElementById("form-url-web");
+
+      // 1. Buscar si el concepto ya tiene Empresa, Categoría o Web en el historial
+      const idxCon = headersGlobales.findIndex(h => h.toLowerCase().includes("concepto"));
+      const idxEmp = headersGlobales.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxCat = headersGlobales.findIndex(h => h.toLowerCase().includes("categoria") || h.toLowerCase().includes("categoría"));
+      if (idxCon !== -1) {
+        const filaMatch = filasGlobales.find(f => (f[idxCon] || "").toString().trim().toUpperCase() === vUpper && ((idxEmp !== -1 && (f[idxEmp] || "").toString().trim()) || (idxCat !== -1 && (f[idxCat] || "").toString().trim())));
+        if (filaMatch) {
+          if (inpEmp && idxEmp !== -1 && (filaMatch[idxEmp] || "").toString().trim()) {
+            inpEmp.value = filaMatch[idxEmp].toString().trim();
+          }
+          if (inpCat && !inpCat.value.trim() && idxCat !== -1 && (filaMatch[idxCat] || "").toString().trim()) {
+            inpCat.value = filaMatch[idxCat].toString().trim();
+          }
+        }
+      }
+
+      // 2. Obtener URL Web vinculada
+      const urlHoja = obtenerUrlWebEmpresaGlobal(inpEmp ? inpEmp.value : "", valor);
+      if (inputWeb && urlHoja) inputWeb.value = urlHoja;
+      const urlCheck = (urlHoja || (inputWeb ? inputWeb.value : "")).toLowerCase();
+
+      // 3. Vincular empresa automáticamente por título o por dominio de la URL
+      if (inpEmp && !inpEmp.value.trim()) {
+        if (vUpper.includes("CORTE ING") || vUpper.includes("ECI") || urlCheck.includes("elcorteingles")) {
+          inpEmp.value = "El Corte Inglés";
+        } else if (vUpper.includes("BBVA") || urlCheck.includes("bbva")) {
+          inpEmp.value = "BBVA";
+        } else if (urlCheck) {
+          const domBuscado = extraerDominioLimpio(urlCheck);
+          if (domBuscado && idxEmp !== -1) {
+            const idxWeb = headersGlobales.findIndex(h => {
+              const k = h.toLowerCase().trim();
+              return k === "web" || k.includes("url web") || k.includes("pagina web") || k.includes("página web");
+            });
+            if (idxWeb !== -1) {
+              const filaPorUrl = filasGlobales.find(f => (f[idxEmp] || "").toString().trim() && (f[idxWeb] || "").toString().startsWith("http") && extraerDominioLimpio(f[idxWeb]) === domBuscado);
+              if (filaPorUrl) inpEmp.value = filaPorUrl[idxEmp].toString().trim();
+            }
+          }
+        }
+      }
+
       const esAnticipoNavidad = vUpper.includes("ANTICIPO DE NAVIDAD") || (vUpper.includes("CORTE ING") && vUpper.includes("NAVIDAD"));
 
       if (esAnticipoNavidad) {
-        // Autocompletar Categoría y Empresa por defecto
-        const inpCat = document.getElementById("form-categoria");
-        const inpEmp = document.getElementById("form-empresa");
         if (inpCat) inpCat.value = "Compras-Comercios";
         if (inpEmp) inpEmp.value = "El Corte Inglés";
 
-        // Mostrar barra de switches y activar switch Anticipo de Navidad
         const btnECI = document.getElementById("btn-toggle-intereses-eci");
         if (btnECI) btnECI.classList.remove("hidden");
 
@@ -9809,13 +9851,6 @@ function abrirModalSelectorRapidoFecha() {
         }
       } else {
         aplicarReglaElCorteInglesSiProcede();
-      }
-
-      // Auto-completar URL Web concatenando con cualquier hoja
-      const inputWeb = document.getElementById("form-url-web");
-      if (inputWeb) {
-        const urlHoja = obtenerUrlWebEmpresaGlobal(document.getElementById("form-empresa").value, valor);
-        if (urlHoja) inputWeb.value = urlHoja;
       }
     }
 
