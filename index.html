@@ -10225,7 +10225,6 @@ function abrirModalSelectorRapidoFecha() {
       if (modoPopupECI === "navidad") {
         const ahora = new Date();
         let anoCobro = ahora.getFullYear();
-        // Si estamos a final de año (ej. Diciembre o Enero), el cobro es en Febrero del año próximo
         if (ahora.getMonth() >= 2) anoCobro++;
 
         const esBisiesto = (anoCobro % 4 === 0 && anoCobro % 100 !== 0) || (anoCobro % 400 === 0);
@@ -10234,7 +10233,8 @@ function abrirModalSelectorRapidoFecha() {
         // Asignar casillas del formulario principal
         document.getElementById("form-dia").value = diaFeb;
         document.getElementById("form-fecha-pago").value = `${anoCobro}-02-${String(diaFeb).padStart(2, "0")}`;
-        document.getElementById("form-mes").value = "MARZO"; // Ciclo contable imputado a Marzo
+        // Imputado contablemente a Febrero para que la 1/3 venza en Febrero, 2/3 en Marzo y 3/3 en Abril
+        document.getElementById("form-mes").value = "FEBRERO";
         document.getElementById("form-ano").value = anoCobro.toString();
         document.getElementById("form-categoria").value = "Compras-Comercios";
         document.getElementById("form-empresa").value = "El Corte Inglés";
@@ -10759,7 +10759,7 @@ function abrirModalSelectorRapidoFecha() {
           const idxMesIni = MESES_LISTA.indexOf(mesInicialTexto);
           for (let k = 0; k < totalIteraciones; k++) {
             const mesesTotales = idxMesIni + (k * pasoMeses);
-            const mesIdxIter = mesesTotales % 12;
+            const mesIdxIter = ((mesesTotales % 12) + 12) % 12;
             const anoIter = anoInicialNum + Math.floor(mesesTotales / 12);
             const numCuotaIter = cuotaNumActual + k;
             const strCuota = cuotaTotalDenominador ? `${numCuotaIter}/${cuotaTotalDenominador}` : `${numCuotaIter}`;
@@ -10771,11 +10771,11 @@ function abrirModalSelectorRapidoFecha() {
             let diaIterReal = diaFormOriginal;
             let fechaPagoIter = "";
 
-            if (modoECIActivo === "navidad" || diaFormOriginal >= 28) {
-              // En Anticipo de Navidad: el recibo se carga el último día del mes ANTERIOR al mes contable
-              // Cuota 1: Mes Marzo -> Se cobra último día de Febrero (28/02)
-              // Cuota 2: Mes Abril -> Se cobra último día de Marzo (31/03)
-              // Cuota 3: Mes Mayo  -> Se cobra último día de Abril (30/04)
+            if (modoECIActivo === "navidad" || (diaFormOriginal >= 28 && modoECIActivo === "aplazamiento")) {
+              // En compras de El Corte Inglés con cierre a fin de mes anterior:
+              // Cuota 1 (k=0): imputada al mes inicial (ej: Febrero), cobrada el último día del mes anterior (31/01)
+              // Cuota 2 (k=1): imputada al mes siguiente (ej: Marzo), cobrada el último día de Febrero (28/02)
+              // Cuota 3 (k=2): imputada a Abril, cobrada el último día de Marzo (31/03)
               const fechaUltimoDiaCobro = new Date(anoIter, mesIdxIter, 0);
               const diaCobroReal = fechaUltimoDiaCobro.getDate();
               const mesCobroReal = fechaUltimoDiaCobro.getMonth() + 1;
@@ -10783,8 +10783,12 @@ function abrirModalSelectorRapidoFecha() {
 
               diaIterReal = diaCobroReal;
               fechaPagoIter = `${anoCobroReal}-${String(mesCobroReal).padStart(2, "0")}-${String(diaCobroReal).padStart(2, "0")}`;
-            } else if (k === 0) {
-              fechaPagoIter = document.getElementById("form-fecha-pago").value;
+            } else {
+              diaIterReal = diaFormOriginal;
+              const mesCobroNormal = mesIdxIter + 1;
+              const maxDiasMesNormal = new Date(anoIter, mesCobroNormal, 0).getDate();
+              const diaLimitado = Math.min(diaFormOriginal, maxDiasMesNormal);
+              fechaPagoIter = `${anoIter}-${String(mesCobroNormal).padStart(2, "0")}-${String(diaLimitado).padStart(2, "0")}`;
             }
 
             const importeCuotaLote = (document.getElementById("form-eci-cuota-mensual")?.value)
