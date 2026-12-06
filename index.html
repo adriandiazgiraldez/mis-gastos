@@ -1677,7 +1677,7 @@
   </div>
 
   <!-- ==================== MODAL CONFIRMAR ELIMINACIÓN ==================== -->
-  <div id="modal-confirmar-eliminar" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
+  <div id="modal-confirmar-eliminar" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] hidden flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 w-full max-w-md rounded-3xl shadow-xl p-6 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center mx-auto text-xl shadow-2xs">
         <i class="fa-regular fa-trash-can"></i>
@@ -9424,6 +9424,7 @@ function abrirModalSelectorRapidoFecha() {
       }
 
       btnConfirmar.onclick = () => ejecutarBorrado([id.toString()], btnConfirmar);
+      cerrarDetalleGasto();
       modal.classList.remove("hidden");
     }
 
@@ -9779,12 +9780,14 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("form-eci-modo-activo").value = modoPopupECI;
 
       const inputCant = document.getElementById("form-cantidad");
-      inputCant.value = total.toFixed(2);
+      // Se asigna directamente la cuota mensual individual
+      inputCant.value = cuotaMensual.toFixed(2);
       inputCant.readOnly = true;
       inputCant.classList.remove("bg-slate-50", "focus:bg-white");
       inputCant.classList.add("bg-slate-100", "text-slate-500", "cursor-not-allowed");
 
-      document.getElementById("form-periodicidad").value = (nCuotas > 1) ? "Gasto Puntual" : "Gasto Puntual";
+      // Periodicidad mensual si tiene varias cuotas para generar el lote mes a mes
+      document.getElementById("form-periodicidad").value = (nCuotas > 1) ? "Mensual" : "Gasto Puntual";
       actualizarCamposRecurrencia();
       seleccionarEtiquetaColor("rojo");
 
@@ -9813,12 +9816,16 @@ function abrirModalSelectorRapidoFecha() {
       // 3. Ajuste de fecha según modalidad
       if (modoPopupECI === "navidad") {
         const ahora = new Date();
+        // Las compras de Navidad 2026 cobran su 1ª cuota en Febrero de 2027 (imputada en MARZO contable)
         let anoCobro = ahora.getFullYear();
         if (ahora.getMonth() >= 2) anoCobro++;
 
-        document.getElementById("form-dia").value = 28;
-        document.getElementById("form-fecha-pago").value = `${anoCobro}-02-28`;
-        document.getElementById("form-mes").value = "MARZO";
+        const esBisiesto = (anoCobro % 4 === 0 && anoCobro % 100 !== 0) || (anoCobro % 400 === 0);
+        const diaFeb = esBisiesto ? 29 : 28;
+
+        document.getElementById("form-dia").value = diaFeb;
+        document.getElementById("form-fecha-pago").value = `${anoCobro}-02-${String(diaFeb).padStart(2, "0")}`;
+        document.getElementById("form-mes").value = "MARZO"; // Ciclo contable mes siguiente
         document.getElementById("form-ano").value = anoCobro.toString();
       } else {
         configurarFechaEciEstandar();
@@ -10346,20 +10353,32 @@ function abrirModalSelectorRapidoFecha() {
             const numCuotaIter = cuotaNumActual + k;
             const strCuota = cuotaTotalDenominador ? `${numCuotaIter}/${cuotaTotalDenominador}` : `${numCuotaIter}`;
 
-            // Calcular el último día real del mes si el día previsto original es fin de mes (28, 29, 30 o 31)
+            // Gestión exacta para compras de Anticipo de Navidad / El Corte Inglés a final de mes
+            const modoECIActivo = document.getElementById("form-eci-modo-activo")?.value || "";
             const diaFormOriginal = parseInt(document.getElementById("form-dia").value, 10) || 1;
-            const maxDiasMesIter = new Date(anoIter, mesIdxIter + 1, 0).getDate();
-            const diaIterReal = diaFormOriginal >= 28 ? Math.min(diaFormOriginal, maxDiasMesIter) : diaFormOriginal;
-
-            // Calcular fecha de pago coherente para cada cuota si es a fin de mes
+            
+            let diaIterReal = diaFormOriginal;
             let fechaPagoIter = "";
-            if (k === 0) {
+
+            if (modoECIActivo === "navidad" || diaFormOriginal >= 28) {
+              // En Anticipo de Navidad: el recibo se carga el último día del mes ANTERIOR al mes contable
+              // Cuota 1: Mes Marzo -> Se cobra último día de Febrero (28/02)
+              // Cuota 2: Mes Abril -> Se cobra último día de Marzo (31/03)
+              // Cuota 3: Mes Mayo  -> Se cobra último día de Abril (30/04)
+              const fechaUltimoDiaCobro = new Date(anoIter, mesIdxIter, 0);
+              const diaCobroReal = fechaUltimoDiaCobro.getDate();
+              const mesCobroReal = fechaUltimoDiaCobro.getMonth() + 1;
+              const anoCobroReal = fechaUltimoDiaCobro.getFullYear();
+
+              diaIterReal = diaCobroReal;
+              fechaPagoIter = `${anoCobroReal}-${String(mesCobroReal).padStart(2, "0")}-${String(diaCobroReal).padStart(2, "0")}`;
+            } else if (k === 0) {
               fechaPagoIter = document.getElementById("form-fecha-pago").value;
-            } else if (diaFormOriginal >= 28) {
-              const mmIter = String(mesIdxIter + 1).padStart(2, "0");
-              const ddIter = String(diaIterReal).padStart(2, "0");
-              fechaPagoIter = `${anoIter}-${mmIter}-${ddIter}`;
             }
+
+            const importeCuotaLote = (document.getElementById("form-eci-cuota-mensual")?.value)
+              ? document.getElementById("form-eci-cuota-mensual").value
+              : document.getElementById("form-cantidad").value;
 
             filasLote.push({
               favicon: valorFavicon,
@@ -10371,16 +10390,14 @@ function abrirModalSelectorRapidoFecha() {
               pagado: k === 0 ? document.getElementById("form-pagado").value : "NO",
               fechaPago: fechaPagoIter,
               dia: diaIterReal,
-              cantidad: (document.getElementById("form-eci-modo-activo")?.value && document.getElementById("form-eci-cuota-mensual")?.value)
-                ? document.getElementById("form-eci-cuota-mensual").value
-                : document.getElementById("form-cantidad").value,
+              cantidad: importeCuotaLote,
               mes: MESES_LISTA[mesIdxIter],
               ano: anoIter.toString(),
               periodicidad: periodicidad === "Gasto Puntual" ? "Mensual" : periodicidad,
               cuota: strCuota,
               notas: document.getElementById("form-notas").value.trim(),
-              precioProducto: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-base")?.value || "") : "",
-              intereses: document.getElementById("toggle-intereses-eci")?.checked ? (document.getElementById("form-eci-intereses")?.value || "") : "",
+              precioProducto: document.getElementById("form-eci-base")?.value || "",
+              intereses: document.getElementById("form-eci-intereses")?.value || "",
               urlWeb: urlWebRaw,
               pdfBase64: pdfBase64,
               imgBase64: imgBase64,
@@ -10389,6 +10406,10 @@ function abrirModalSelectorRapidoFecha() {
           }
         }
       }
+
+      const importeFinalGuardar = (document.getElementById("form-eci-cuota-mensual")?.value)
+        ? document.getElementById("form-eci-cuota-mensual").value
+        : document.getElementById("form-cantidad").value;
 
       const payload = {
         favicon: valorFavicon,
@@ -10403,9 +10424,7 @@ function abrirModalSelectorRapidoFecha() {
         pagado: document.getElementById("form-pagado").value,
         fechaPago: document.getElementById("form-fecha-pago").value,
         dia: document.getElementById("form-dia").value,
-        cantidad: (document.getElementById("toggle-intereses-eci")?.checked && document.getElementById("form-eci-cuota-mensual")?.value)
-          ? document.getElementById("form-eci-cuota-mensual").value
-          : document.getElementById("form-cantidad").value,
+        cantidad: importeFinalGuardar,
         mes: mesInicialTexto,
         ano: anoInicialNum.toString(),
         periodicidad: (periodicidad === "Gasto Puntual" && filasLote.length > 0) ? "Mensual" : periodicidad,
