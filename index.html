@@ -3114,6 +3114,10 @@
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Próximo recibo</label>
             <input type="date" id="seg-proximo-recibo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
+          <div id="col-cita-itv-seg" class="hidden">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha y hora de la cita</label>
+            <input type="datetime-local" id="seg-cita-itv" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
         </div>
 
         <!-- Adjuntos: Recibo PDF (o Informe ITV) y Póliza PDF -->
@@ -15100,6 +15104,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
       const idxIni = headersSeccionActual.findIndex(h => h.toLowerCase().includes("inicio"));
       const idxFin = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fin"));
       const idxProx = headersSeccionActual.findIndex(h => h.toLowerCase().includes("próximo") || h.toLowerCase().includes("proximo"));
+      const idxCitaItv = headersSeccionActual.findIndex(h => h.toLowerCase().includes("cita itv"));
       const idxRecPdf = headersSeccionActual.findIndex(h => {
         const k = h.toLowerCase().trim();
         return k.includes("recibo") && (k.includes("pdf") || k.includes("enlace") || k.includes("archivo") || k === "recibo pdf");
@@ -15158,6 +15163,13 @@ const MAPA_COLORES_TIPO_INGRESO = {
         const ini = idxIni !== -1 ? (f[idxIni] || "").toString().trim() : "";
         const fin = idxFin !== -1 ? (f[idxFin] || "").toString().trim() : "";
         const prox = idxProx !== -1 ? (f[idxProx] || "").toString().trim() : "";
+        const citaItvRaw = idxCitaItv !== -1 ? (f[idxCitaItv] || "").toString().trim() : "";
+        let citaItvFmt = citaItvRaw;
+        if (citaItvRaw.includes("T")) {
+          const [fP, hP] = citaItvRaw.split("T");
+          const [aC, mC, dC] = fP.split("-");
+          if (aC && mC && dC) citaItvFmt = `${dC}/${mC}/${aC} · ${hP}h`;
+        }
         const recPdf = idxRecPdf !== -1 ? (f[idxRecPdf] || "").toString().trim() : "";
         const polPdf = idxPolPdf !== -1 ? (f[idxPolPdf] || "").toString().trim() : "";
         const web = idxWeb !== -1 ? (f[idxWeb] || "").toString().trim() : "";
@@ -15216,6 +15228,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
                     ${ini ? `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold px-2 py-0.5 rounded-lg"><i class="fa-regular fa-calendar-check text-[10px]"></i>${ini}</span>` : ""}
                     <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
                     ${fin ? `<span class="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200/80 text-xs font-bold px-2 py-0.5 rounded-lg"><i class="fa-regular fa-calendar-xmark text-[10px]"></i>${fin}</span>` : ""}
+                    ${citaItvFmt ? `<span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-bold px-2 py-0.5 rounded-lg"><i class="fa-regular fa-calendar-check text-[10px]"></i>Cita: ${citaItvFmt}</span>` : ""}
                     ${cuentaAtrasHtml}
                   </div>
                 ` : ""}
@@ -15381,9 +15394,12 @@ const MAPA_COLORES_TIPO_INGRESO = {
       // Fechas: ocultar Inicio y renombrar Fin a Próxima Inspección
       const colFecIni = document.getElementById("col-fecha-inicio-seg");
       const labelFecFin = document.getElementById("label-seg-fecha-fin");
+      const colCitaItv = document.getElementById("col-cita-itv-seg");
 
-      // Adjuntos: ocultar completamente en Cita ITV
+      // Adjuntos: en Cita ITV dejamos solo el Justificante PDF
       const contAdjuntos = document.getElementById("contenedor-adjuntos-seg");
+      const colPolPdf = document.getElementById("col-poliza-pdf-seg");
+      const labelReciboPdf = document.getElementById("label-seg-recibo-pdf");
 
       // Input Compañía
       const compInput = document.getElementById("seg-compania");
@@ -15400,13 +15416,19 @@ const MAPA_COLORES_TIPO_INGRESO = {
           seleccionarCompaniaSeguroDropdown("ITV Veiasa");
         }
 
-        // Ocultar fecha de inicio y renombrar fecha fin
+        // Ocultar fecha de inicio, mostrar fecha y hora de cita, y renombrar fecha fin
         if (colFecIni) colFecIni.classList.add("hidden");
+        if (colCitaItv) colCitaItv.classList.remove("hidden");
         if (labelFecFin) labelFecFin.textContent = "Próxima Inspección";
-        if (contFechas) contFechas.className = "grid grid-cols-1 gap-3";
+        if (contFechas) contFechas.className = "grid grid-cols-1 sm:grid-cols-2 gap-3";
 
-        // Ocultar bloque de adjuntos/PDF
-        if (contAdjuntos) contAdjuntos.classList.add("hidden");
+        // Mostrar solo el PDF del justificante
+        if (contAdjuntos) {
+          contAdjuntos.classList.remove("hidden");
+          contAdjuntos.className = "grid grid-cols-1 gap-3";
+        }
+        if (colPolPdf) colPolPdf.classList.add("hidden");
+        if (labelReciboPdf) labelReciboPdf.textContent = "Justificante Cita PDF";
       } else {
         if (blqVehITV) blqVehITV.classList.add("hidden");
         if (colEntidadSeg) colEntidadSeg.classList.remove("hidden");
@@ -15414,6 +15436,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
 
         // Restaurar labels y visibilidad de fechas
         if (colFecIni) colFecIni.classList.remove("hidden");
+        if (colCitaItv) colCitaItv.classList.add("hidden");
         if (labelFecFin) labelFecFin.textContent = "Fecha Fin";
         if (contFechas) contFechas.className = "grid grid-cols-1 sm:grid-cols-3 gap-3";
 
@@ -15422,8 +15445,8 @@ const MAPA_COLORES_TIPO_INGRESO = {
           contAdjuntos.classList.remove("hidden");
           contAdjuntos.className = "grid grid-cols-2 gap-3";
         }
-        const colPolPdf = document.getElementById("col-poliza-pdf-seg");
         if (colPolPdf) colPolPdf.classList.remove("hidden");
+        if (labelReciboPdf) labelReciboPdf.textContent = "Recibo PDF";
       }
 
       if (blqPoliza) blqPoliza.classList.toggle("hidden", activado);
@@ -15533,6 +15556,8 @@ const MAPA_COLORES_TIPO_INGRESO = {
           document.getElementById("seg-fecha-inicio").value = aIso(getV("inicio"));
           document.getElementById("seg-fecha-fin").value = aIso(getV("fin"));
           document.getElementById("seg-proximo-recibo").value = aIso(getV("próximo") || getV("proximo"));
+          const elCitaItv = document.getElementById("seg-cita-itv");
+          if (elCitaItv) elCitaItv.value = getV("cita itv");
           document.getElementById("seg-web").value = getV("web");
           document.getElementById("seg-cuenta").value = getV("cuenta");
           document.getElementById("seg-notas").value = getV("nota");
@@ -15557,6 +15582,8 @@ const MAPA_COLORES_TIPO_INGRESO = {
         document.getElementById("seg-fecha-inicio").value = hoyIso;
         document.getElementById("seg-fecha-fin").value = "";
         document.getElementById("seg-proximo-recibo").value = "";
+        const elCitaItvNew = document.getElementById("seg-cita-itv");
+        if (elCitaItvNew) elCitaItvNew.value = "";
         document.getElementById("seg-web").value = "";
         document.getElementById("seg-cuenta").value = "";
         document.getElementById("seg-notas").value = "";
@@ -15619,6 +15646,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         fechaInicio: aEsp(document.getElementById("seg-fecha-inicio").value),
         fechaFin: aEsp(document.getElementById("seg-fecha-fin").value),
         proximoRecibo: aEsp(document.getElementById("seg-proximo-recibo").value),
+        citaItv: document.getElementById("seg-cita-itv")?.value || "",
         urlWeb: document.getElementById("seg-web").value.trim(),
         cuenta: document.getElementById("seg-cuenta").value.trim(),
         notas: document.getElementById("seg-notas").value.trim(),
