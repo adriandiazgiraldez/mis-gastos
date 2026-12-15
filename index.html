@@ -14881,13 +14881,13 @@ const MAPA_COLORES_TIPO_INGRESO = {
     }
 
     function obtenerIconoHtmlCompaniaSeguro(nombreComp) {
-      if ((nombreComp || "").toUpperCase().includes("ITV")) {
-        return `<span class="w-full h-full rounded-full bg-amber-100 text-amber-800 text-xs font-black flex items-center justify-center">ITV</span>`;
-      }
       const fav = obtenerFaviconCompaniaSeguro(nombreComp);
       if (fav && fav.startsWith("url:")) {
         const dom = fav.slice(4);
         return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" alt="" class="w-full h-full rounded-full object-cover">`;
+      }
+      if ((nombreComp || "").toUpperCase().includes("ITV")) {
+        return `<span class="w-full h-full rounded-full bg-amber-100 text-amber-800 text-xs font-black flex items-center justify-center">ITV</span>`;
       }
       return obtenerHtmlIconoConcepto(nombreComp);
     }
