@@ -3282,16 +3282,23 @@
               <input type="text" id="veh-matricula" required placeholder="Ej. 0429 KSZ" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs uppercase font-mono focus:outline-none focus:border-slate-400">
             </div>
           </div>
-          <div class="flex items-end gap-2">
-            <div class="flex-1">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Nº Bastidor completo (VIN)</label>
+              <input type="text" id="veh-bastidor" placeholder="Ej. WDD2040021A123456" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs uppercase font-mono focus:outline-none focus:border-slate-400">
+            </div>
+            <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-1">Combustible *</label>
               <select id="veh-combustible" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-slate-400">
                 <option value="Diésel">Diésel</option>
                 <option value="Gasolina">Gasolina</option>
+                <option value="Eléctrico">Eléctrico</option>
               </select>
             </div>
-            <button type="submit" id="btn-guardar-vehiculo" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition">Añadir</button>
-            <button type="button" onclick="cancelarEdicionVehiculo()" id="btn-cancelar-vehiculo" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700 font-semibold text-xs">Cancelar</button>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="cancelarEdicionVehiculo()" id="btn-cancelar-vehiculo" class="hidden px-3.5 py-1.5 rounded-xl bg-slate-200 text-slate-700 font-semibold text-xs">Cancelar</button>
+            <button type="submit" id="btn-guardar-vehiculo" class="px-5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition shadow-xs">Añadir</button>
           </div>
         </form>
 
@@ -4186,6 +4193,7 @@
         if (!silencioso && hojaAConsultar === "MIS GASTOS") {
           precargarHojasParaSincronizacion(token);
           cargarConfiguracionEciNube();
+          cargarVehiculosNubeSiExisten();
         }
 
         if (hojaAConsultar === "MIS GASTOS") {
@@ -11648,8 +11656,10 @@ function abrirModalSelectorRapidoFecha() {
         const etiqueta = `${v.nombre} | ${v.matricula}`;
         const activo = selActual === etiqueta;
         const nom = v.nombre.toUpperCase();
-        const esMoto = nom.includes("MOTO");
-        const icono = esMoto ? "fa-motorcycle" : "fa-car-side";
+        const esPatinete = nom.includes("PATIN") || nom.includes("SCOOTER") || nom.includes("XIAOMI");
+        const esBici = nom.includes("BICI") || nom.includes("ORBEA") || nom.includes("MONDRAKER");
+        const esMoto = nom.includes("MOTO") || nom.includes("KYMCO");
+        const icono = esPatinete ? "fa-person-skating" : (esBici ? "fa-bicycle" : (esMoto ? "fa-motorcycle" : "fa-car-side"));
 
         let colorBase = "bg-white text-slate-700 border-slate-200 hover:bg-slate-50";
         let colorIcono = "text-rose-500";
@@ -11662,21 +11672,36 @@ function abrirModalSelectorRapidoFecha() {
         } else if (esMoto) {
           colorBase = "bg-sky-100/80 text-sky-950 border-sky-300 hover:bg-sky-100";
           colorIcono = "text-sky-600";
+        } else if (esPatinete) {
+          colorBase = "bg-emerald-50 text-emerald-950 border-emerald-300 hover:bg-emerald-100/70";
+          colorIcono = "text-emerald-600";
         }
 
         const clases = activo
           ? "bg-indigo-100 text-indigo-950 border-indigo-500 ring-2 ring-indigo-500 ring-offset-1"
           : colorBase;
 
+        const bastidor6 = (v.bastidor || "").toString().trim().replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase();
+        const badgeBastidor = bastidor6 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-black px-1.5 py-0.5 rounded shadow-2xs" title="Últimos 6 dígitos del bastidor (ITV)">${bastidor6}</span>` : "";
+
         return `<button type="button" onclick="seleccionarVehiculoComb(${idx})" class="flex flex-col items-center justify-center gap-1.5 py-4 sm:py-2.5 px-2.5 rounded-2xl sm:rounded-xl border font-bold text-xs transition active:scale-95 text-center ${clases}">
-          <i class="fa-solid ${icono} text-xl sm:text-sm ${activo ? 'text-indigo-600' : colorIcono}"></i>
+          ${esPatinete ? `
+            <svg class="w-6 h-6 sm:w-5 sm:h-5 ${activo ? 'text-indigo-600 fill-indigo-600' : (colorIcono.replace('text-', 'fill-'))}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19 16c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5zm0 3.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM5 16C3.62 16 2.5 17.12 2.5 18.5S3.62 21 5 21s2.5-1.12 2.5-2.5S6.38 16 5 16zm0 3.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM18.8 6.5l-3.3 8.5H7.7c-.4 0-.7.2-.9.5L5.7 17H3v1.5h3.2l1.3-2h8.3l.3.8c.2.6.8 1 1.4 1h.8V17h-.8l2.9-7.5H19V8h-2.4l.6-1.5H15V5h4v1.5h-.2z"/>
+            </svg>
+          ` : `
+            <i class="fa-solid ${icono} text-xl sm:text-sm ${activo ? 'text-indigo-600' : colorIcono}"></i>
+          `}
           <span class="leading-tight truncate max-w-full">${v.nombre}</span>
-          <div class="inline-flex items-center border border-slate-800 rounded overflow-hidden bg-white shadow-2xs h-5">
-            <div class="bg-[#003399] text-white px-1 h-full flex flex-col items-center justify-center leading-none">
-              <span class="text-[5px] text-amber-300">★</span>
-              <span class="text-[7px] font-bold">E</span>
+          <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <div class="inline-flex items-center border border-slate-800 rounded overflow-hidden bg-white shadow-2xs h-5">
+              <div class="bg-[#003399] text-white px-1 h-full flex flex-col items-center justify-center leading-none">
+                <span class="text-[5px] text-amber-300">★</span>
+                <span class="text-[7px] font-bold">E</span>
+              </div>
+              <span class="px-1.5 text-[10px] font-black tracking-wider text-slate-900 font-mono">${v.matricula}</span>
             </div>
-            <span class="px-1.5 text-[10px] font-black tracking-wider text-slate-900 font-mono">${v.matricula}</span>
+            ${badgeBastidor}
           </div>
         </button>`;
       }).join("");
@@ -11875,27 +11900,81 @@ function abrirModalSelectorRapidoFecha() {
     function renderizarListaGestionVehiculos() {
       const lista = obtenerVehiculos();
       const cont = document.getElementById("lista-gestion-vehiculos");
-      cont.innerHTML = lista.map((v, i) => `
-        <div class="p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="font-bold text-slate-900 truncate">${v.nombre} <span class="font-mono text-slate-500">| ${v.matricula}</span></div>
-            <div class="text-[10px] text-slate-400 font-semibold">${v.combustible}</div>
+      cont.innerHTML = lista.map((v, i) => {
+        const bastidor6 = (v.bastidor || "").toString().trim().replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase();
+        return `
+          <div class="p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 truncate">
+                <span class="font-bold text-slate-900 truncate">${v.nombre}</span>
+                <span class="font-mono font-semibold text-slate-600 text-xs">| ${v.matricula}</span>
+                ${bastidor6 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded shadow-2xs">VIN: ${bastidor6}</span>` : ""}
+              </div>
+              <div class="text-[10px] text-slate-400 font-semibold mt-0.5">
+                ${v.combustible} ${v.bastidor ? `· <span class="font-mono text-slate-500">${v.bastidor}</span>` : ""}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="editarVehiculo(${i})" class="p-1.5 text-slate-500 hover:text-indigo-600"><i class="fa-regular fa-pen-to-square"></i></button>
+              <button type="button" onclick="eliminarVehiculo(${i})" class="p-1.5 text-slate-400 hover:text-rose-600"><i class="fa-regular fa-trash-can"></i></button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="editarVehiculo(${i})" class="p-1.5 text-slate-500 hover:text-indigo-600"><i class="fa-regular fa-pen-to-square"></i></button>
-            <button type="button" onclick="eliminarVehiculo(${i})" class="p-1.5 text-slate-400 hover:text-rose-600"><i class="fa-regular fa-trash-can"></i></button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
-    function guardarVehiculo(e) {
+    async function sincronizarVehiculosNube(lista) {
+      if (!tokenActual) return;
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: tokenActual,
+            action: "guardar_vehiculos",
+            vehiculos: lista
+          })
+        });
+      } catch (e) {
+        console.error("Error al sincronizar vehículos con la pestaña VEHICULOS:", e);
+      }
+    }
+
+    async function cargarVehiculosNubeSiExisten() {
+      if (!tokenActual) return;
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(tokenActual)}&hoja=VEHICULOS`);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.rows) && json.rows.length > 0) {
+          const idxNom = (json.headers || []).findIndex(h => h.toLowerCase().includes("nombre") || h.toLowerCase().includes("modelo") || h.toLowerCase().includes("vehículo"));
+          const idxMat = (json.headers || []).findIndex(h => h.toLowerCase().includes("matrícula") || h.toLowerCase().includes("matricula"));
+          const idxBas = (json.headers || []).findIndex(h => h.toLowerCase().includes("bastidor") || h.toLowerCase().includes("vin"));
+          const idxCom = (json.headers || []).findIndex(h => h.toLowerCase().includes("combustible"));
+
+          const desdeNube = json.rows.map(f => ({
+            nombre: idxNom !== -1 ? (f[idxNom] || "").toString().trim().toUpperCase() : "",
+            matricula: idxMat !== -1 ? (f[idxMat] || "").toString().trim().toUpperCase() : "",
+            bastidor: idxBas !== -1 ? (f[idxBas] || "").toString().trim().toUpperCase() : "",
+            combustible: idxCom !== -1 ? (f[idxCom] || "Diésel").toString().trim() : "Diésel"
+          })).filter(v => v.nombre && v.matricula);
+
+          if (desdeNube.length > 0) {
+            localStorage.setItem("mis_gastos_vehiculos", JSON.stringify(desdeNube));
+            renderizarBotonesVehiculos();
+            renderizarBotonesVehiculosITV();
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function guardarVehiculo(e) {
       e.preventDefault();
       const lista = obtenerVehiculos();
       const idx = document.getElementById("veh-edit-idx").value;
       const nuevo = {
         nombre: document.getElementById("veh-nombre").value.trim().toUpperCase(),
         matricula: document.getElementById("veh-matricula").value.trim().toUpperCase(),
+        bastidor: (document.getElementById("veh-bastidor")?.value || "").trim().toUpperCase(),
         combustible: document.getElementById("veh-combustible").value
       };
       if (idx !== "") {
@@ -11904,9 +11983,11 @@ function abrirModalSelectorRapidoFecha() {
         lista.push(nuevo);
       }
       localStorage.setItem("mis_gastos_vehiculos", JSON.stringify(lista));
+      sincronizarVehiculosNube(lista);
       cancelarEdicionVehiculo();
       renderizarListaGestionVehiculos();
       renderizarBotonesVehiculos();
+      renderizarBotonesVehiculosITV();
     }
 
     function editarVehiculo(idx) {
@@ -11914,6 +11995,8 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("veh-edit-idx").value = idx;
       document.getElementById("veh-nombre").value = v.nombre;
       document.getElementById("veh-matricula").value = v.matricula;
+      const inpBas = document.getElementById("veh-bastidor");
+      if (inpBas) inpBas.value = v.bastidor || "";
       document.getElementById("veh-combustible").value = v.combustible;
       document.getElementById("btn-guardar-vehiculo").textContent = "Actualizar";
       document.getElementById("btn-cancelar-vehiculo").classList.remove("hidden");
@@ -11923,6 +12006,8 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("veh-edit-idx").value = "";
       document.getElementById("veh-nombre").value = "";
       document.getElementById("veh-matricula").value = "";
+      const inpBas = document.getElementById("veh-bastidor");
+      if (inpBas) inpBas.value = "";
       document.getElementById("veh-combustible").value = "Diésel";
       document.getElementById("btn-guardar-vehiculo").textContent = "Añadir";
       document.getElementById("btn-cancelar-vehiculo").classList.add("hidden");
@@ -11933,8 +12018,10 @@ function abrirModalSelectorRapidoFecha() {
       const lista = obtenerVehiculos();
       lista.splice(idx, 1);
       localStorage.setItem("mis_gastos_vehiculos", JSON.stringify(lista));
+      sincronizarVehiculosNube(lista);
       renderizarListaGestionVehiculos();
       renderizarBotonesVehiculos();
+      renderizarBotonesVehiculosITV();
     }
 
     /* ==================== DASHBOARD COMBUSTIBLE ==================== */
@@ -15359,8 +15446,10 @@ const MAPA_COLORES_TIPO_INGRESO = {
         const etiqueta = `${v.nombre} | ${v.matricula}`.toUpperCase();
         const activo = selActual === etiqueta || selActual.includes(v.matricula.toUpperCase());
         const nom = v.nombre.toUpperCase();
-        const esMoto = nom.includes("MOTO");
-        const icono = esMoto ? "fa-motorcycle" : "fa-car-side";
+        const esPatinete = nom.includes("PATIN") || nom.includes("SCOOTER") || nom.includes("XIAOMI");
+        const esBici = nom.includes("BICI") || nom.includes("ORBEA") || nom.includes("MONDRAKER");
+        const esMoto = nom.includes("MOTO") || nom.includes("KYMCO");
+        const icono = esPatinete ? "fa-person-skating" : (esBici ? "fa-bicycle" : (esMoto ? "fa-motorcycle" : "fa-car-side"));
 
         let colorBase = "bg-white text-slate-700 border-slate-200 hover:bg-slate-50";
         let colorIcono = "text-rose-500";
@@ -15373,21 +15462,36 @@ const MAPA_COLORES_TIPO_INGRESO = {
         } else if (esMoto) {
           colorBase = "bg-sky-100/80 text-sky-950 border-sky-300 hover:bg-sky-100";
           colorIcono = "text-sky-600";
+        } else if (esPatinete) {
+          colorBase = "bg-emerald-50 text-emerald-950 border-emerald-300 hover:bg-emerald-100/70";
+          colorIcono = "text-emerald-600";
         }
 
         const clases = activo
           ? "bg-indigo-100 text-indigo-950 border-indigo-500 ring-2 ring-indigo-500 ring-offset-1"
           : colorBase;
 
+        const bastidor6 = (v.bastidor || "").toString().trim().replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase();
+        const badgeBastidor = bastidor6 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-black px-1.5 py-0.5 rounded shadow-2xs" title="Últimos 6 dígitos del bastidor (ITV)">${bastidor6}</span>` : "";
+
         return `<button type="button" onclick="seleccionarVehiculoITV('${etiqueta.replace(/'/g, "\\'")}')" class="flex flex-col items-center justify-center gap-1.5 py-3 sm:py-2.5 px-2.5 rounded-2xl sm:rounded-xl border font-bold text-xs transition active:scale-95 text-center ${clases}">
-          <i class="fa-solid ${icono} text-xl sm:text-sm ${activo ? 'text-indigo-600' : colorIcono}"></i>
+          ${esPatinete ? `
+            <svg class="w-6 h-6 sm:w-5 sm:h-5 ${activo ? 'text-indigo-600 fill-indigo-600' : (colorIcono.replace('text-', 'fill-'))}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19 16c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5zm0 3.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM5 16C3.62 16 2.5 17.12 2.5 18.5S3.62 21 5 21s2.5-1.12 2.5-2.5S6.38 16 5 16zm0 3.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM18.8 6.5l-3.3 8.5H7.7c-.4 0-.7.2-.9.5L5.7 17H3v1.5h3.2l1.3-2h8.3l.3.8c.2.6.8 1 1.4 1h.8V17h-.8l2.9-7.5H19V8h-2.4l.6-1.5H15V5h4v1.5h-.2z"/>
+            </svg>
+          ` : `
+            <i class="fa-solid ${icono} text-xl sm:text-sm ${activo ? 'text-indigo-600' : colorIcono}"></i>
+          `}
           <span class="leading-tight truncate max-w-full">${v.nombre}</span>
-          <div class="inline-flex items-center border border-slate-800 rounded overflow-hidden bg-white shadow-2xs h-5">
-            <div class="bg-[#003399] text-white px-1 h-full flex flex-col items-center justify-center leading-none">
-              <span class="text-[5px] text-amber-300">★</span>
-              <span class="text-[7px] font-bold">E</span>
+          <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <div class="inline-flex items-center border border-slate-800 rounded overflow-hidden bg-white shadow-2xs h-5">
+              <div class="bg-[#003399] text-white px-1 h-full flex flex-col items-center justify-center leading-none">
+                <span class="text-[5px] text-amber-300">★</span>
+                <span class="text-[7px] font-bold">E</span>
+              </div>
+              <span class="px-1.5 text-[10px] font-black tracking-wider text-slate-900 font-mono">${v.matricula}</span>
             </div>
-            <span class="px-1.5 text-[10px] font-black tracking-wider text-slate-900 font-mono">${v.matricula}</span>
+            ${badgeBastidor}
           </div>
         </button>`;
       }).join("");
