@@ -395,12 +395,12 @@
       }
     }
     .oculto { display: none !important; }
-    @keyframes parpadeoAlerta {
-      0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-      50% { border-color: #fca5a5; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.15); }
+    @keyframes parpadeoAlertaAmarillo {
+      0%, 100% { border-color: #f59e0b; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+      50% { border-color: #fde68a; box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.18); }
     }
     .tarjeta-vence-hoy {
-      animation: parpadeoAlerta 1.6s infinite ease-in-out;
+      animation: parpadeoAlertaAmarillo 1.6s infinite ease-in-out;
       border-width: 2px !important;
     }
     /* Contorno uniforme #BDBDBD en todas las tarjetas respetando etiquetas de color */
@@ -5002,10 +5002,11 @@
 
               const infoFecFila = obtenerInfoFechaFila(fila);
               const esVenceHoyFila = !esPagados && esMesYAnioActual && (infoFecFila.dia === diaHoyNumero);
-              const claseAlertaHoy = esVenceHoyFila ? "tarjeta-vence-hoy bg-rose-50/40" : "border-slate-400";
+              const claseFondoHoy = esVenceHoyFila ? "bg-amber-100/80 hover:bg-amber-100/95" : "bg-white hover:bg-slate-50/90";
+              const claseAlertaHoy = esVenceHoyFila ? "tarjeta-vence-hoy shadow-sm" : "border-slate-400 shadow-2xs";
 
               bloque += `
-                <div onclick="abrirDetalleGasto('${idFila}')" class="bg-white rounded-2xl p-3 sm:p-4 border ${claseAlertaHoy} shadow-2xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2.5 sm:gap-3 ${claseBorde}">
+                <div onclick="abrirDetalleGasto('${idFila}')" class="${claseFondoHoy} rounded-2xl p-3 sm:p-4 border ${claseAlertaHoy} hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2.5 sm:gap-3 ${claseBorde}">
                   <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
                     <div class="w-10 h-10 rounded-full ${paletaCirculo} flex items-center justify-center shrink-0 border border-slate-200/60 shadow-2xs overflow-hidden">
                       ${obtenerFaviconImgOIcon(empVal || conceptoVal, conceptoVal, null, fila)}
@@ -5098,6 +5099,10 @@
                        <span class="absolute left-1.5 top-3 w-2.5 h-0.5 bg-slate-300"></span>
                      </div>`;
 
+                const infoFecHija = obtenerInfoFechaFila(filaHija);
+                const esVenceHoyHija = !esPagados && esMesYAnioActual && (infoFecHija.dia === diaHoyNumero);
+                const claseFondoHija = esVenceHoyHija ? "bg-amber-100/80 hover:bg-amber-100/95 tarjeta-vence-hoy rounded-xl" : "hover:bg-slate-50";
+
                 const idHija = idxId !== -1 ? filaHija[idxId] : "";
                 const conceptoHija = idxConcepto !== -1 ? (filaHija[idxConcepto] || "").toString().trim() : "";
                 const cantRawHija = idxCant !== -1 ? (filaHija[idxCant] || "0").toString().replace(/[€\s]/g, "").replace(",", ".") : "0";
@@ -5123,7 +5128,7 @@
 
                 const colorHijaImporte = esPagados ? "text-emerald-700" : "text-rose-600";
                 bloque += `
-                  <div onclick="abrirDetalleGasto('${idHija}')" class="p-3 pl-6 sm:pl-8 hover:bg-slate-50 transition cursor-pointer flex items-center justify-between gap-3 ${claseBordeHija}">
+                  <div onclick="abrirDetalleGasto('${idHija}')" class="p-3 pl-6 sm:pl-8 ${claseFondoHija} transition cursor-pointer flex items-center justify-between gap-3 ${claseBordeHija}">
                     <div class="min-w-0 flex-1 space-y-0.5">
                       <div class="flex items-center gap-2">
                         ${ramaCorchete}
