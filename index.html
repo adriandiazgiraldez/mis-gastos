@@ -2784,9 +2784,15 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="text-[11px] font-semibold text-slate-500">Vehículo *</label>
-            <button type="button" onclick="abrirModalVehiculos()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
-              <i class="fa-solid fa-gear text-[10px]"></i> Gestionar vehículos
-            </button>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="toggleVisibilidadPatineteComb()" id="btn-toggle-patinete-comb" class="text-[11px] font-bold text-slate-500 hover:text-emerald-700 flex items-center gap-1.5 transition">
+                <i id="icono-ojo-patinete" class="fa-solid fa-eye-slash text-[10px]"></i>
+                <span id="texto-ojo-patinete">Ocultar patinete</span>
+              </button>
+              <button type="button" onclick="abrirModalVehiculos()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                <i class="fa-solid fa-gear text-[10px]"></i> Gestionar vehículos
+              </button>
+            </div>
           </div>
           <input type="hidden" id="comb-vehiculo" required>
           <div id="comb-lista-vehiculos" class="grid grid-cols-3 gap-2"></div>
@@ -11647,12 +11653,38 @@ function abrirModalSelectorRapidoFecha() {
       document.getElementById("comb-ano").value = y;
     }
 
+    let ocultarPatineteEnComb = localStorage.getItem("mis_gastos_ocultar_patinete_comb") !== "no"; // Oculto por defecto
+
+    function toggleVisibilidadPatineteComb() {
+      ocultarPatineteEnComb = !ocultarPatineteEnComb;
+      localStorage.setItem("mis_gastos_ocultar_patinete_comb", ocultarPatineteEnComb ? "si" : "no");
+      actualizarBotonTogglePatinete();
+      renderizarBotonesVehiculos();
+    }
+
+    function actualizarBotonTogglePatinete() {
+      const icono = document.getElementById("icono-ojo-patinete");
+      const texto = document.getElementById("texto-ojo-patinete");
+      if (icono) icono.className = ocultarPatineteEnComb ? "fa-solid fa-eye text-[10px]" : "fa-solid fa-eye-slash text-[10px]";
+      if (texto) texto.textContent = ocultarPatineteEnComb ? "Mostrar patinete" : "Ocultar patinete";
+    }
+
     function renderizarBotonesVehiculos() {
+      actualizarBotonTogglePatinete();
       const vehiculos = obtenerVehiculos();
       const cont = document.getElementById("comb-lista-vehiculos");
       const selActual = document.getElementById("comb-vehiculo").value;
 
-      cont.innerHTML = vehiculos.map((v, idx) => {
+      // Filtrar patinete si el usuario eligió ocultarlo para repostar
+      const vehiculosFiltrados = vehiculos.map((v, originalIdx) => ({ ...v, originalIdx })).filter(v => {
+        const nom = v.nombre.toUpperCase();
+        const esPatinete = nom.includes("PATIN") || nom.includes("SCOOTER") || nom.includes("XIAOMI");
+        if (ocultarPatineteEnComb && esPatinete) return false;
+        return true;
+      });
+
+      cont.innerHTML = vehiculosFiltrados.map((v) => {
+        const idx = v.originalIdx;
         const etiqueta = `${v.nombre} | ${v.matricula}`;
         const activo = selActual === etiqueta;
         const nom = v.nombre.toUpperCase();
@@ -11681,9 +11713,6 @@ function abrirModalSelectorRapidoFecha() {
           ? "bg-indigo-100 text-indigo-950 border-indigo-500 ring-2 ring-indigo-500 ring-offset-1"
           : colorBase;
 
-        const bastidor6 = (v.bastidor || "").toString().trim().replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase();
-        const badgeBastidor = bastidor6 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-black px-1.5 py-0.5 rounded shadow-2xs" title="Últimos 6 dígitos del bastidor (ITV)">${bastidor6}</span>` : "";
-
         return `<button type="button" onclick="seleccionarVehiculoComb(${idx})" class="flex flex-col items-center justify-center gap-1.5 py-4 sm:py-2.5 px-2.5 rounded-2xl sm:rounded-xl border font-bold text-xs transition active:scale-95 text-center ${clases}">
           ${esPatinete ? `
             <svg class="w-6 h-6 sm:w-5 sm:h-5 ${activo ? 'text-indigo-600 fill-indigo-600' : (colorIcono.replace('text-', 'fill-'))}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -11693,15 +11722,12 @@ function abrirModalSelectorRapidoFecha() {
             <i class="fa-solid ${icono} text-xl sm:text-sm ${activo ? 'text-indigo-600' : colorIcono}"></i>
           `}
           <span class="leading-tight truncate max-w-full">${v.nombre}</span>
-          <div class="flex items-center justify-center gap-1.5 flex-wrap">
-            <div class="inline-flex items-center border border-slate-800 rounded overflow-hidden bg-white shadow-2xs h-5">
-              <div class="bg-[#003399] text-white px-1 h-full flex flex-col items-center justify-center leading-none">
-                <span class="text-[5px] text-amber-300">★</span>
-                <span class="text-[7px] font-bold">E</span>
-              </div>
-              <span class="px-1.5 text-[10px] font-black tracking-wider text-slate-900 font-mono">${v.matricula}</span>
+          <div class="inline-flex items-center border border-slate-800 rounded overflow-hidden bg-white shadow-2xs h-5">
+            <div class="bg-[#003399] text-white px-1 h-full flex flex-col items-center justify-center leading-none">
+              <span class="text-[5px] text-amber-300">★</span>
+              <span class="text-[7px] font-bold">E</span>
             </div>
-            ${badgeBastidor}
+            <span class="px-1.5 text-[10px] font-black tracking-wider text-slate-900 font-mono">${v.matricula}</span>
           </div>
         </button>`;
       }).join("");
