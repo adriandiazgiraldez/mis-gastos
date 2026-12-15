@@ -3815,7 +3815,10 @@
         }
       });
 
-      if (ordenClaves.length === 0) return;
+      if (ordenClaves.length === 0) {
+        mostrarAvisoVencimientosMesSeguros();
+        return;
+      }
 
       const popup = document.getElementById("popup-aviso-proximo");
       const tituloEl = document.getElementById("titulo-aviso-proximo");
@@ -3850,10 +3853,16 @@
       `;
 
       textoEl.innerHTML = textoFinal;
+      reproducirCampanaNotificacion();
       popup.classList.remove("hidden");
       setTimeout(() => {
         popup.classList.remove("opacity-0", "-translate-y-full");
       }, 50);
+
+      // Al cerrarse este recordatorio de atrasados, pasar al de vencimientos de seguros del mes
+      callbackDespuesCerrarAviso = () => {
+        mostrarAvisoVencimientosMesSeguros();
+      };
 
       temporizadorPopupAviso = setTimeout(() => {
         cerrarAvisoProximo();
@@ -4000,6 +4009,7 @@
       }
 
       textoEl.innerHTML = textoFinal;
+      reproducirCampanaNotificacion();
       popup.classList.remove("hidden");
       setTimeout(() => {
         popup.classList.remove("opacity-0", "-translate-y-full");
@@ -4007,12 +4017,128 @@
 
       avisoProximoMostrado = true;
 
-      // Al cerrarse el primer aviso, encadenar el segundo si existen recibos atrasados
+      // Al cerrarse el primer aviso, encadenar el de atrasados (y luego el de seguros del mes)
       callbackDespuesCerrarAviso = () => {
         mostrarAvisoPendientesAtrasados();
       };
 
       // Desaparece automáticamente a los 10 segundos
+      temporizadorPopupAviso = setTimeout(() => {
+        cerrarAvisoProximo();
+      }, 10000);
+    }
+
+    let avisoSegurosMesMostrado = false;
+
+    function mostrarAvisoVencimientosMesSeguros() {
+      if (avisoSegurosMesMostrado) return;
+
+      const datosSeguros = cacheHojasNube["SEGUROS"]?.rows || [];
+      const headersSeguros = cacheHojasNube["SEGUROS"]?.headers || [];
+      if (!datosSeguros.length || !headersSeguros.length) return;
+
+      const idxEnt = headersSeguros.findIndex(h => h.toLowerCase().includes("vehículo") || h.toLowerCase().includes("vehiculo") || h.toLowerCase().includes("vivienda"));
+      const idxComp = headersSeguros.findIndex(h => h.toLowerCase().includes("compañ") || h.toLowerCase().includes("compan"));
+      const idxPrecio = headersSeguros.findIndex(h => h.toLowerCase().includes("precio"));
+      const idxFin = headersSeguros.findIndex(h => h.toLowerCase().includes("fin"));
+      const idxProx = headersSeguros.findIndex(h => h.toLowerCase().includes("próximo") || h.toLowerCase().includes("proximo"));
+
+      if (idxFin === -1 && idxProx === -1) return;
+
+      const ahora = new Date();
+      const mesActualIdx = ahora.getMonth();
+      const anoActualNum = ahora.getFullYear();
+      const mesActualNom = MESES_LISTA[mesActualIdx];
+
+      const parseC = (f) => {
+        if (idxPrecio === -1) return 0;
+        const raw = (f[idxPrecio] || "0").toString().replace(/[€\s]/g, "").replace(",", ".");
+        return parseFloat(raw) || 0;
+      };
+
+      const vencimientosMes = [];
+
+      datosSeguros.forEach(fila => {
+        const rawFecha = (idxFin !== -1 && fila[idxFin]) ? fila[idxFin] : ((idxProx !== -1 && fila[idxProx]) ? fila[idxProx] : "");
+        const fecObj = parsearFechaSeguro(rawFecha);
+        if (!fecObj || isNaN(fecObj.getTime())) return;
+
+        // Comprobar si vence en el mes y año actual en curso
+        if (fecObj.getFullYear() === anoActualNum && fecObj.getMonth() === mesActualIdx) {
+          const ent = idxEnt !== -1 ? (fila[idxEnt] || "").toString().trim() : "Sin especificar";
+          const comp = idxComp !== -1 ? (fila[idxComp] || "").toString().trim() : "";
+          const imp = parseC(fila);
+          const dd = String(fecObj.getDate()).padStart(2, "0");
+          const mm = String(fecObj.getMonth() + 1).padStart(2, "0");
+          const yy = String(fecObj.getFullYear()).slice(-2);
+
+          vencimientosMes.push({
+            dia: fecObj.getDate(),
+            fechaTexto: `${dd}/${mm}/${yy}`,
+            bien: ent,
+            compania: comp || ent,
+            importe: imp,
+            fechaObj: fecObj
+          });
+        }
+      });
+
+      if (vencimientosMes.length === 0) return;
+
+      // Ordenar por día de vencimiento (más próximo primero)
+      vencimientosMes.sort((a, b) => a.dia - b.dia);
+
+      const popup = document.getElementById("popup-aviso-proximo");
+      const tituloEl = document.getElementById("titulo-aviso-proximo");
+      const textoEl = document.getElementById("texto-aviso-proximo");
+      if (!popup || !textoEl) return;
+
+      if (tituloEl) {
+        tituloEl.textContent = "Próximos Vencimientos";
+        tituloEl.className = "text-xs font-black uppercase tracking-wider text-amber-400";
+      }
+
+      const esPlural = vencimientosMes.length > 1;
+      const encabezado = esPlural
+        ? `Tienes <span class="text-amber-400 font-bold">${vencimientosMes.length} vencimientos</span> en <span class="uppercase font-bold">${mesActualNom.toLowerCase()} ${anoActualNum}</span>:`
+        : `Tienes <span class="text-amber-400 font-bold">1 vencimiento</span> en <span class="uppercase font-bold">${mesActualNom.toLowerCase()} ${anoActualNum}</span>:`;
+
+      const filasHTML = vencimientosMes.map(it => {
+        const importeFmt = it.importe > 0 ? (it.importe.toFixed(2).replace(".", ",") + "€") : "Gratis";
+        return `<div class="flex items-center justify-between gap-3 text-xs sm:text-[13px] leading-relaxed">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+              ${obtenerIconoHtmlCompaniaSeguro(it.compania)}
+            </div>
+            <div class="min-w-0">
+              <span class="text-white font-semibold truncate block leading-tight">${it.bien}</span>
+              ${it.compania && it.compania !== it.bien ? `<span class="text-[10px] text-slate-400 block truncate leading-tight">${it.compania}</span>` : ""}
+            </div>
+          </div>
+          <div class="text-right shrink-0 whitespace-nowrap">
+            <span class="text-[10px] text-slate-300 font-semibold mr-1.5">${it.fechaTexto}</span>
+            <span class="text-amber-400 font-bold tabular-nums">${importeFmt}</span>
+          </div>
+        </div>`;
+      }).join("");
+
+      textoEl.innerHTML = `
+        <div class="space-y-2.5">
+          <p class="text-slate-200 text-xs sm:text-[13px] leading-snug">${encabezado}</p>
+          <div class="space-y-1.5 pt-0.5">${filasHTML}</div>
+        </div>
+      `;
+
+      reproducirCampanaNotificacion();
+      popup.classList.remove("hidden");
+      setTimeout(() => {
+        popup.classList.remove("opacity-0", "-translate-y-full");
+      }, 50);
+
+      avisoSegurosMesMostrado = true;
+      callbackDespuesCerrarAviso = null;
+
+      if (temporizadorPopupAviso) clearTimeout(temporizadorPopupAviso);
       temporizadorPopupAviso = setTimeout(() => {
         cerrarAvisoProximo();
       }, 10000);
@@ -11814,6 +11940,32 @@ function abrirModalSelectorRapidoFecha() {
         gain.connect(ctx.destination);
         osc.start();
         osc.stop(ctx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    function reproducirCampanaNotificacion() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        if (ctx.state === "suspended") {
+          ctx.resume();
+        }
+        const t0 = ctx.currentTime;
+        const parciales = [1568, 2093, 3136]; // Armónicos cristalinos tipo campana (G6, C7, G7)
+        parciales.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t0);
+          const volumen = idx === 0 ? 0.16 : 0.08;
+          gain.gain.setValueAtTime(volumen, t0);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 1.3);
+        });
       } catch (e) {}
     }
 
