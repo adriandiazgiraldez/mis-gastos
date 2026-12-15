@@ -1584,8 +1584,9 @@
             </label>
           </div>
 
+          <div class="flex flex-col sm:flex-row gap-2.5">
           <!-- Sub-opción 1: Sin fin (elige años a proyectar en el futuro) -->
-          <div id="sub-bloque-sin-fin" class="flex items-center justify-between gap-3 text-xs bg-white border border-slate-200 rounded-xl p-2.5">
+          <div id="sub-bloque-sin-fin" class="flex-1 flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded-xl p-2.5">
             <div class="min-w-0">
               <span class="font-bold text-slate-800 block text-[11px]">Proyección continua en el calendario:</span>
               <span class="text-[10px] text-slate-400 block font-medium">Genera los registros automáticamente hacia el futuro</span>
@@ -1626,6 +1627,19 @@
                 <input type="number" inputmode="numeric" pattern="[0-9]*" id="form-rec-ano-fin" value="2027" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs focus:outline-none">
               </div>
             </div>
+          </div>
+
+          <!-- Sub-opción 3: Importe variable -->
+          <div class="flex-1 flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded-xl p-2.5">
+            <div class="min-w-0">
+              <span class="font-bold text-slate-800 block text-[11px]">Importe variable (futuros a 0,00 €)</span>
+              <span class="text-[10px] text-slate-400 block font-medium">Solo el 1er mes conserva la cantidad; los siguientes a 0 €</span>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer select-none shrink-0">
+              <input type="checkbox" id="toggle-importe-variable" class="sr-only peer">
+              <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
           </div>
         </div>
 
@@ -8645,7 +8659,21 @@ function abrirModalSelectorRapidoFecha() {
               <i class="fa-solid ${pagado ? "fa-circle-check" : "fa-circle-xmark"}"></i>
               ${pagado ? "Pagado" : "Pendiente"}
             </span>
-            <div class="text-base sm:text-lg font-bold text-slate-900 mt-1 whitespace-nowrap">${cantFmt}</div>
+            <div class="flex items-center justify-end gap-1.5 mt-1">
+              <div id="detalle-precio-texto" class="text-base sm:text-lg font-bold text-slate-900 whitespace-nowrap">${cantFmt}</div>
+              <button type="button" onclick="mostrarEdicionRapidaImporte()" title="Cambiar importe rápido" class="w-6 h-6 rounded-lg bg-white/80 hover:bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 flex items-center justify-center transition shadow-2xs">
+                <i class="fa-solid fa-pen text-[10px]"></i>
+              </button>
+            </div>
+            <div id="detalle-precio-edit-box" class="hidden flex items-center justify-end gap-1 mt-1">
+              <input type="number" step="0.01" inputmode="decimal" id="input-cambio-rapido-importe" value="${parseFloat((cantRaw || '0').replace(/[€\s]/g, '').replace(',', '.')) || 0}" class="w-24 bg-white border border-indigo-300 rounded-lg px-2 py-1 text-xs font-bold text-right text-slate-900 focus:outline-none focus:border-indigo-500">
+              <button type="button" onclick="guardarImporteRapido('${id}')" id="btn-guardar-importe-rapido" title="Guardar importe" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center transition shadow-2xs">
+                <i class="fa-solid fa-check text-xs"></i>
+              </button>
+              <button type="button" onclick="cancelarEdicionRapidaImporte()" title="Cancelar" class="w-7 h-7 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
           </div>
         </div>
         ${bannerSwitchPagar}
@@ -9085,6 +9113,77 @@ function abrirModalSelectorRapidoFecha() {
       const sw = document.getElementById("switch-pagar-detalle");
       if (sw) sw.checked = false;
       idPagoRapidoPendiente = null;
+    }
+
+    function mostrarEdicionRapidaImporte() {
+      document.getElementById("detalle-precio-texto")?.parentElement?.classList.add("hidden");
+      document.getElementById("detalle-precio-edit-box")?.classList.remove("hidden");
+      const inp = document.getElementById("input-cambio-rapido-importe");
+      if (inp) { inp.focus(); inp.select(); }
+    }
+
+    function cancelarEdicionRapidaImporte() {
+      document.getElementById("detalle-precio-edit-box")?.classList.add("hidden");
+      document.getElementById("detalle-precio-texto")?.parentElement?.classList.remove("hidden");
+    }
+
+    async function guardarImporteRapido(id) {
+      const inp = document.getElementById("input-cambio-rapido-importe");
+      const btn = document.getElementById("btn-guardar-importe-rapido");
+      if (!inp || !id) return;
+
+      const nuevaCantidad = (parseFloat(inp.value) || 0).toString();
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i>`;
+      }
+
+      const idxId = headersGlobales.findIndex(h => h.trim().toUpperCase() === "ID");
+      const fila = filasGlobales.find(f => (f[idxId] || "").toString() === id.toString());
+      if (!fila) return;
+
+      const getVal = (nombre) => {
+        const idx = headersGlobales.findIndex(h => h.toLowerCase().includes(nombre.toLowerCase()));
+        return idx !== -1 ? (fila[idx] || "").toString().trim() : "";
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: tokenActual,
+            action: "edit",
+            id: id,
+            concepto: getVal("concepto"),
+            categoria: getVal("categoria") || getVal("categoría"),
+            empresa: getVal("empresa"),
+            pagado: getVal("pagado") || "NO",
+            fechaPago: getVal("fecha"),
+            dia: getVal("día") || getVal("dia") || "1",
+            cantidad: nuevaCantidad,
+            mes: getVal("mes"),
+            ano: getVal("año") || getVal("ano"),
+            periodicidad: getVal("periodicidad") || "Mensual",
+            cuota: getVal("cuota"),
+            notas: getVal("notas") || getVal("nota"),
+            color: getVal("etiqueta") || getVal("color"),
+            etiqueta: getVal("etiqueta") || getVal("color"),
+            favicon: getVal("favicon")
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "Error al actualizar");
+
+        await cargarDatos(tokenActual, true);
+        abrirDetalleGasto(id);
+      } catch (err) {
+        alert("No se pudo actualizar el importe: " + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-check text-xs"></i>`;
+        }
+      }
     }
 
     async function ejecutarPagoRapido() {
@@ -10734,6 +10833,10 @@ function abrirModalSelectorRapidoFecha() {
         bloque.classList.add("hidden");
       } else {
         bloque.classList.remove("hidden");
+        const selHorizonte = document.getElementById("form-rec-horizonte");
+        if (selHorizonte && per === "Bianual" && parseInt(selHorizonte.value, 10) < 2) {
+          selHorizonte.value = "5";
+        }
         cambiarTipoFinRecurrencia();
       }
     }
@@ -10833,6 +10936,8 @@ function abrirModalSelectorRapidoFecha() {
         radioSinFin.checked = true;
         cambiarModoFinalizacion("sin_fin");
       }
+      const tglVar = document.getElementById("toggle-importe-variable");
+      if (tglVar) tglVar.checked = false;
       seleccionarEtiquetaColor("");
       cambiarTogglePagado(false);
       actualizarCamposRecurrencia();
@@ -10996,9 +11101,11 @@ function abrirModalSelectorRapidoFecha() {
               fechaPagoIter = `${anoIter}-${String(mesCobroNormal).padStart(2, "0")}-${String(diaLimitado).padStart(2, "0")}`;
             }
 
-            const importeCuotaLote = (document.getElementById("form-eci-cuota-mensual")?.value)
+            const esImporteVariable = document.getElementById("toggle-importe-variable")?.checked;
+            const importeBaseLote = (document.getElementById("form-eci-cuota-mensual")?.value)
               ? document.getElementById("form-eci-cuota-mensual").value
               : document.getElementById("form-cantidad").value;
+            const importeCuotaLote = (esImporteVariable && k > 0) ? "0" : importeBaseLote;
 
             filasLote.push({
               favicon: valorFavicon,
