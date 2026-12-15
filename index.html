@@ -3118,6 +3118,10 @@
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha y hora de la cita</label>
             <input type="datetime-local" id="seg-cita-itv" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
+          <div id="col-estacion-itv-seg" class="hidden sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Estación ITV</label>
+            <input type="text" id="seg-estacion-itv" placeholder="Ej. La Palma del Condado (Huelva)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+          </div>
         </div>
 
         <!-- Adjuntos: Recibo PDF (o Informe ITV) y Póliza PDF -->
@@ -15105,6 +15109,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
       const idxFin = headersSeccionActual.findIndex(h => h.toLowerCase().includes("fin"));
       const idxProx = headersSeccionActual.findIndex(h => h.toLowerCase().includes("próximo") || h.toLowerCase().includes("proximo"));
       const idxCitaItv = headersSeccionActual.findIndex(h => h.toLowerCase().includes("cita itv"));
+      const idxEstItv = headersSeccionActual.findIndex(h => h.toLowerCase().includes("estación itv") || h.toLowerCase().includes("estacion itv"));
       const idxRecPdf = headersSeccionActual.findIndex(h => {
         const k = h.toLowerCase().trim();
         return k.includes("recibo") && (k.includes("pdf") || k.includes("enlace") || k.includes("archivo") || k === "recibo pdf");
@@ -15163,6 +15168,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         const ini = idxIni !== -1 ? (f[idxIni] || "").toString().trim() : "";
         const fin = idxFin !== -1 ? (f[idxFin] || "").toString().trim() : "";
         const prox = idxProx !== -1 ? (f[idxProx] || "").toString().trim() : "";
+        const estItv = idxEstItv !== -1 ? (f[idxEstItv] || "").toString().trim() : "";
         const citaItvRaw = idxCitaItv !== -1 ? (f[idxCitaItv] || "").toString().trim() : "";
         let citaItvFmt = citaItvRaw;
         let diffDiasCita = null;
@@ -15244,6 +15250,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
                 ` : ""}
 
                 <div class="flex items-center gap-3 flex-wrap text-[11px] text-slate-500">
+                  ${estItv ? `<span><i class="fa-solid fa-location-dot text-[10px] text-rose-500 mr-1"></i>${estItv}</span>` : ""}
                   ${poliza ? `<span><i class="fa-solid fa-hashtag text-[9px] mr-1"></i>${poliza}</span>` : ""}
                   ${prox ? `<span class="text-amber-700 font-semibold"><i class="fa-regular fa-bell text-[10px] mr-1"></i>Próx: ${prox}</span>` : ""}
                   ${cuenta ? `<span><i class="fa-solid fa-building-columns text-[10px] mr-1"></i>${cuenta}</span>` : ""}
@@ -15405,6 +15412,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
       const colFecIni = document.getElementById("col-fecha-inicio-seg");
       const labelFecFin = document.getElementById("label-seg-fecha-fin");
       const colCitaItv = document.getElementById("col-cita-itv-seg");
+      const colEstacionItv = document.getElementById("col-estacion-itv-seg");
 
       // Adjuntos: en Cita ITV dejamos solo el Justificante PDF
       const contAdjuntos = document.getElementById("contenedor-adjuntos-seg");
@@ -15429,6 +15437,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         // Ocultar fecha de inicio, mostrar fecha y hora de cita, y renombrar fecha fin
         if (colFecIni) colFecIni.classList.add("hidden");
         if (colCitaItv) colCitaItv.classList.remove("hidden");
+        if (colEstacionItv) colEstacionItv.classList.remove("hidden");
         if (labelFecFin) labelFecFin.textContent = "Próxima Inspección";
         if (contFechas) contFechas.className = "grid grid-cols-1 sm:grid-cols-2 gap-3";
 
@@ -15447,6 +15456,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         // Restaurar labels y visibilidad de fechas
         if (colFecIni) colFecIni.classList.remove("hidden");
         if (colCitaItv) colCitaItv.classList.add("hidden");
+        if (colEstacionItv) colEstacionItv.classList.add("hidden");
         if (labelFecFin) labelFecFin.textContent = "Fecha Fin";
         if (contFechas) contFechas.className = "grid grid-cols-1 sm:grid-cols-3 gap-3";
 
@@ -15568,6 +15578,8 @@ const MAPA_COLORES_TIPO_INGRESO = {
           document.getElementById("seg-proximo-recibo").value = aIso(getV("próximo") || getV("proximo"));
           const elCitaItv = document.getElementById("seg-cita-itv");
           if (elCitaItv) elCitaItv.value = getV("cita itv");
+          const elEstItv = document.getElementById("seg-estacion-itv");
+          if (elEstItv) elEstItv.value = getV("estación itv") || getV("estacion itv");
           document.getElementById("seg-web").value = getV("web");
           document.getElementById("seg-cuenta").value = getV("cuenta");
           document.getElementById("seg-notas").value = getV("nota");
@@ -15594,6 +15606,8 @@ const MAPA_COLORES_TIPO_INGRESO = {
         document.getElementById("seg-proximo-recibo").value = "";
         const elCitaItvNew = document.getElementById("seg-cita-itv");
         if (elCitaItvNew) elCitaItvNew.value = "";
+        const elEstItvNew = document.getElementById("seg-estacion-itv");
+        if (elEstItvNew) elEstItvNew.value = "";
         document.getElementById("seg-web").value = "";
         document.getElementById("seg-cuenta").value = "";
         document.getElementById("seg-notas").value = "";
@@ -15657,6 +15671,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         fechaFin: aEsp(document.getElementById("seg-fecha-fin").value),
         proximoRecibo: aEsp(document.getElementById("seg-proximo-recibo").value),
         citaItv: document.getElementById("seg-cita-itv")?.value || "",
+        estacionItv: document.getElementById("seg-estacion-itv")?.value.trim() || "",
         urlWeb: document.getElementById("seg-web").value.trim(),
         cuenta: document.getElementById("seg-cuenta").value.trim(),
         notas: document.getElementById("seg-notas").value.trim(),
