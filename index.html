@@ -346,8 +346,9 @@
         font-size: 13px !important;
       }
 
-      /* Igualar dimensiones de todas las casillas de fecha en iOS para que no se salgan */
-      input[type="date"] {
+      /* Igualar dimensiones de casillas de fecha y datetime-local en iOS evitando desborde */
+      input[type="date"],
+      input[type="datetime-local"] {
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
@@ -3004,8 +3005,8 @@
   </div>
 
   <!-- ==================== MODAL AÑADIR / EDITAR SEGURO ==================== -->
-  <div id="modal-seguro" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white border border-slate-200 w-full max-w-xl max-h-[92dvh] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+  <div id="modal-seguro" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 overscroll-none overflow-x-hidden">
+    <div class="bg-white border border-slate-200 w-full max-w-xl max-w-[calc(100vw-1.5rem)] max-h-[92dvh] rounded-3xl shadow-2xl overflow-x-hidden overflow-y-hidden flex flex-col relative">
       <div class="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/70">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shadow-2xs border border-indigo-100">
@@ -3018,7 +3019,7 @@
         </button>
       </div>
 
-      <form onsubmit="guardarSeguro(event)" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1">
+      <form onsubmit="guardarSeguro(event)" style="touch-action: pan-y; -webkit-overflow-scrolling: touch;" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto overflow-x-hidden max-w-full flex-1">
         <input type="hidden" id="seg-id" value="">
 
         <!-- Switch ITV tipo iOS -->
@@ -3120,9 +3121,9 @@
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Próximo recibo</label>
             <input type="date" id="seg-proximo-recibo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
-          <div id="col-cita-itv-seg" class="hidden">
+          <div id="col-cita-itv-seg" class="hidden min-w-0 w-full overflow-hidden">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha y hora de la cita</label>
-            <input type="datetime-local" id="seg-cita-itv" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <input type="datetime-local" id="seg-cita-itv" class="w-full min-w-0 max-w-full box-border bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
           <div id="col-estacion-itv-seg" class="hidden sm:col-span-2 relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Estación ITV</label>
