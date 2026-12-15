@@ -3118,9 +3118,16 @@
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fecha y hora de la cita</label>
             <input type="datetime-local" id="seg-cita-itv" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
           </div>
-          <div id="col-estacion-itv-seg" class="hidden sm:col-span-2">
+          <div id="col-estacion-itv-seg" class="hidden sm:col-span-2 relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Estación ITV</label>
-            <input type="text" id="seg-estacion-itv" placeholder="Ej. La Palma del Condado (Huelva)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+            <div class="relative">
+              <input type="text" id="seg-estacion-itv" autocomplete="off"
+                onfocus="mostrarDropdownEstacionesITV()" oninput="filtrarDropdownEstacionesITV()"
+                placeholder="Selecciona o escribe otra estación..."
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-8 py-2 text-xs focus:outline-none focus:border-slate-400 focus:bg-white">
+              <i class="fa-solid fa-chevron-down absolute right-3.5 top-3 text-[10px] text-slate-400 pointer-events-none"></i>
+            </div>
+            <div id="dropdown-seg-estaciones" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
         </div>
 
@@ -15734,11 +15741,58 @@ const MAPA_COLORES_TIPO_INGRESO = {
       document.getElementById("dropdown-seg-entidades")?.classList.add("hidden");
     }
 
+    function mostrarDropdownEstacionesITV() {
+      filtrarDropdownEstacionesITV(true);
+      document.getElementById("dropdown-seg-estaciones")?.classList.remove("hidden");
+    }
+
+    function filtrarDropdownEstacionesITV(mostrarTodas = false) {
+      const dropdown = document.getElementById("dropdown-seg-estaciones");
+      if (!dropdown) return;
+      const predefinidas = [
+        "Sanlúcar la Mayor (Sevilla)",
+        "La Palma del Condado (Huelva)",
+        "San Juan del Puerto (Huelva)",
+        "Huelva (Huelva)"
+      ];
+      const idxEst = headersSeccionActual.findIndex(h => h.toLowerCase().includes("estación itv") || h.toLowerCase().includes("estacion itv"));
+      const enHoja = idxEst !== -1 ? filasSeccionActual.map(f => (f[idxEst] || "").toString().trim()).filter(Boolean) : [];
+      const todas = [...new Set([...predefinidas, ...enHoja])].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+      const filtro = mostrarTodas ? "" : (document.getElementById("seg-estacion-itv")?.value || "").toLowerCase().trim();
+      const filtradas = filtro ? todas.filter(est => est.toLowerCase().includes(filtro)) : todas;
+
+      if (filtradas.length === 0) {
+        const valActual = document.getElementById("seg-estacion-itv")?.value || "";
+        dropdown.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-slate-400">Nueva estación: "${valActual}"</div>`;
+        return;
+      }
+
+      dropdown.innerHTML = filtradas.map(est => {
+        const seguro = est.replace(/'/g, "\\'");
+        return `<button type="button" onclick="seleccionarEstacionITVDropdown('${seguro}')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-location-dot text-rose-500 text-xs shrink-0"></i>
+          <span class="truncate font-medium">${est}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function seleccionarEstacionITVDropdown(valor) {
+      const input = document.getElementById("seg-estacion-itv");
+      if (input) input.value = valor;
+      document.getElementById("dropdown-seg-estaciones")?.classList.add("hidden");
+    }
+
     document.addEventListener("click", (e) => {
       const inpEnt = document.getElementById("seg-entidad");
       const drpEnt = document.getElementById("dropdown-seg-entidades");
       if (inpEnt && drpEnt && !inpEnt.contains(e.target) && !drpEnt.contains(e.target)) {
         drpEnt.classList.add("hidden");
+      }
+      const inpEst = document.getElementById("seg-estacion-itv");
+      const drpEst = document.getElementById("dropdown-seg-estaciones");
+      if (inpEst && drpEst && !inpEst.contains(e.target) && !drpEst.contains(e.target)) {
+        drpEst.classList.add("hidden");
       }
     });
 
