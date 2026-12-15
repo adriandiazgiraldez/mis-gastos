@@ -15165,10 +15165,18 @@ const MAPA_COLORES_TIPO_INGRESO = {
         const prox = idxProx !== -1 ? (f[idxProx] || "").toString().trim() : "";
         const citaItvRaw = idxCitaItv !== -1 ? (f[idxCitaItv] || "").toString().trim() : "";
         let citaItvFmt = citaItvRaw;
-        if (citaItvRaw.includes("T")) {
-          const [fP, hP] = citaItvRaw.split("T");
-          const [aC, mC, dC] = fP.split("-");
-          if (aC && mC && dC) citaItvFmt = `${dC}/${mC}/${aC} · ${hP}h`;
+        let diffDiasCita = null;
+        if (citaItvRaw && (citaItvRaw.includes("T") || citaItvRaw.includes(" "))) {
+          const [fP, hP] = citaItvRaw.split(/[T ]/);
+          const partesF = fP.split("-");
+          if (partesF.length === 3 && partesF[0].length === 4) {
+            const [aC, mC, dC] = partesF;
+            const horaLimpia = (hP || "").slice(0, 5);
+            citaItvFmt = `${dC}-${mC}-${aC} | ${horaLimpia}h`;
+            const citaObj = new Date(parseInt(aC, 10), parseInt(mC, 10) - 1, parseInt(dC, 10));
+            citaObj.setHours(0, 0, 0, 0);
+            diffDiasCita = Math.round((citaObj.getTime() - hoySinHora.getTime()) / (1000 * 60 * 60 * 24));
+          }
         }
         const recPdf = idxRecPdf !== -1 ? (f[idxRecPdf] || "").toString().trim() : "";
         const polPdf = idxPolPdf !== -1 ? (f[idxPolPdf] || "").toString().trim() : "";
@@ -15203,9 +15211,11 @@ const MAPA_COLORES_TIPO_INGRESO = {
             cuentaAtrasHtml = `<span class="text-[11px] font-bold text-amber-600">¡Vence hoy!</span>`;
           } else if (diffDias <= 30) {
             badgeEstadoHtml = `<span class="bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md shadow-2xs">Vencerá pronto</span>`;
-            cuentaAtrasHtml = `<span class="text-[11px] font-bold text-amber-600"><i class="fa-regular fa-clock mr-1"></i>Faltan ${diffDias} días</span>`;
+            const textoDias = (diffDiasCita !== null && diffDiasCita >= 0 && diffDiasCita !== diffDias) ? `${diffDias}/${diffDiasCita}` : `${diffDias}`;
+            cuentaAtrasHtml = `<span class="text-[11px] font-bold text-amber-600"><i class="fa-regular fa-clock mr-1"></i>Faltan ${textoDias} días</span>`;
           } else {
-            cuentaAtrasHtml = `<span class="text-[11px] font-semibold text-slate-600"><i class="fa-regular fa-clock mr-1 text-slate-400"></i>Faltan ${diffDias} días</span>`;
+            const textoDias = (diffDiasCita !== null && diffDiasCita >= 0 && diffDiasCita !== diffDias) ? `${diffDias}/${diffDiasCita}` : `${diffDias}`;
+            cuentaAtrasHtml = `<span class="text-[11px] font-semibold text-slate-600"><i class="fa-regular fa-clock mr-1 text-slate-400"></i>Faltan ${textoDias} días</span>`;
           }
         }
 
