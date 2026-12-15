@@ -4042,6 +4042,7 @@
       const idxPrecio = headersSeguros.findIndex(h => h.toLowerCase().includes("precio"));
       const idxFin = headersSeguros.findIndex(h => h.toLowerCase().includes("fin"));
       const idxProx = headersSeguros.findIndex(h => h.toLowerCase().includes("próximo") || h.toLowerCase().includes("proximo"));
+      const idxFav = headersSeguros.findIndex(h => h.toLowerCase().includes("favicon"));
 
       if (idxFin === -1 && idxProx === -1) return;
 
@@ -4071,12 +4072,14 @@
           const dd = String(fecObj.getDate()).padStart(2, "0");
           const mm = String(fecObj.getMonth() + 1).padStart(2, "0");
           const yy = String(fecObj.getFullYear()).slice(-2);
+          const favFila = idxFav !== -1 ? (fila[idxFav] || "").toString().trim() : "";
 
           vencimientosMes.push({
             dia: fecObj.getDate(),
             fechaTexto: `${dd}/${mm}/${yy}`,
             bien: ent,
             compania: comp || ent,
+            faviconFila: favFila,
             importe: imp,
             fechaObj: fecObj
           });
@@ -4105,10 +4108,44 @@
 
       const filasHTML = vencimientosMes.map(it => {
         const importeFmt = it.importe > 0 ? (it.importe.toFixed(2).replace(".", ",") + "€") : "Gratis";
+
+        // Obtener el dominio del favicon con máxima prioridad respetando el guardado en Sheet:
+        let domFavicon = "";
+        const favRaw = (it.faviconFila || "").trim();
+        const compUpper = (it.compania || "").toUpperCase();
+        const bienUpper = (it.bien || "").toUpperCase();
+
+        if (favRaw.startsWith("url:")) {
+          domFavicon = extraerDominioLimpio(favRaw.slice(4));
+        } else if (favRaw.includes(".")) {
+          domFavicon = extraerDominioLimpio(favRaw);
+        }
+
+        // Si la fila no tenía dominio o el guardado era veiasa.es, aplicamos el dominio oficial verificado
+        if (!domFavicon || domFavicon === "veiasa.es") {
+          if (compUpper.includes("ITV") || compUpper.includes("VEIASA") || bienUpper.includes("ITV")) {
+            domFavicon = "itvcita.com";
+          } else if (compUpper.includes("FIATC")) {
+            domFavicon = "fiatc.es";
+          } else if (compUpper.includes("AURA")) {
+            domFavicon = "auraseguros.com";
+          } else {
+            const favCache = obtenerFaviconCompaniaSeguro(it.compania);
+            if (favCache && favCache.startsWith("url:")) {
+              domFavicon = extraerDominioLimpio(favCache.slice(4));
+            }
+          }
+        }
+
+        const iniciales = (it.compania || it.bien || "··").trim().slice(0, 2).toUpperCase();
+        const iconoAvatarHtml = domFavicon 
+          ? renderImgFavicon(domFavicon, iniciales, "w-full h-full rounded-full object-cover") 
+          : `<span class="text-[11px] font-bold text-slate-700 tracking-tight">${iniciales}</span>`;
+
         return `<div class="flex items-center justify-between gap-3 text-xs sm:text-[13px] leading-relaxed">
           <div class="flex items-center gap-2 min-w-0">
             <div class="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
-              ${obtenerIconoHtmlCompaniaSeguro(it.compania)}
+              ${iconoAvatarHtml}
             </div>
             <div class="min-w-0">
               <span class="text-white font-semibold truncate block leading-tight">${it.bien}</span>
