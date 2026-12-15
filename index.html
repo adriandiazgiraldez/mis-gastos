@@ -1548,6 +1548,7 @@
               <option value="Trimestral">Trimestral (cada 3 meses)</option>
               <option value="Semestral">Semestral (cada 6 meses)</option>
               <option value="Anual">Anual (cada año)</option>
+              <option value="Bianual">Bianual (cada 2 años)</option>
             </select>
           </div>
           <div id="contenedor-form-cuota">
@@ -5208,7 +5209,7 @@
       // Si quedan cuotas futuras pendientes que aún no están en la hoja (ej. hipotecas a muchos años vista)
       if (globalFuturasNoHoja > 0) {
         const pasoMeses = {
-          "Mensual": 1, "Bimensual": 2, "Trimestral": 3, "Semestral": 6, "Anual": 12, "Gasto Puntual": 1
+          "Mensual": 1, "Bimensual": 2, "Trimestral": 3, "Semestral": 6, "Anual": 12, "Bianual": 24, "Gasto Puntual": 1
         }[periodicidadDetectada] || 1;
 
         const totalMesesASumar = (globalCuotasTotales - 1) * pasoMeses;
@@ -10899,6 +10900,7 @@ function abrirModalSelectorRapidoFecha() {
           "Trimestral": 3,
           "Semestral": 6,
           "Anual": 12,
+          "Bianual": 24,
           "Gasto Puntual": 1
         }[periodicidad] || 1;
 
