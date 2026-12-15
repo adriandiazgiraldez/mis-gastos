@@ -14882,12 +14882,12 @@ const MAPA_COLORES_TIPO_INGRESO = {
 
     function obtenerIconoHtmlCompaniaSeguro(nombreComp) {
       if ((nombreComp || "").toUpperCase().includes("ITV")) {
-        return `<span class="w-4 h-4 rounded-xs bg-amber-100 text-amber-800 border border-amber-300 text-[7px] font-black flex items-center justify-center shrink-0">ITV</span>`;
+        return `<span class="w-full h-full rounded-full bg-amber-100 text-amber-800 text-xs font-black flex items-center justify-center">ITV</span>`;
       }
       const fav = obtenerFaviconCompaniaSeguro(nombreComp);
       if (fav && fav.startsWith("url:")) {
         const dom = fav.slice(4);
-        return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=32" alt="" class="w-4 h-4 rounded-xs shrink-0">`;
+        return `<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" alt="" class="w-full h-full rounded-full object-cover">`;
       }
       return obtenerHtmlIconoConcepto(nombreComp);
     }
@@ -15172,7 +15172,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
           if (partesF.length === 3 && partesF[0].length === 4) {
             const [aC, mC, dC] = partesF;
             const horaLimpia = (hP || "").slice(0, 5);
-            citaItvFmt = `${dC}-${mC}-${aC} | ${horaLimpia}h`;
+            citaItvFmt = `${dC}/${mC}/${aC} | ${horaLimpia}h`;
             const citaObj = new Date(parseInt(aC, 10), parseInt(mC, 10) - 1, parseInt(dC, 10));
             citaObj.setHours(0, 0, 0, 0);
             diffDiasCita = Math.round((citaObj.getTime() - hoySinHora.getTime()) / (1000 * 60 * 60 * 24));
