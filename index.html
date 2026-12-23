@@ -15684,6 +15684,50 @@ const MAPA_COLORES_TIPO_INGRESO = {
       }
     }
 
+    async function copiarBastidorITV(el, texto) {
+      if (!texto) return;
+      let copiado = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(texto);
+          copiado = true;
+        } catch (e) {
+          copiado = false;
+        }
+      }
+
+      if (!copiado) {
+        try {
+          const area = document.createElement("textarea");
+          area.value = texto;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.left = "-9999px";
+          area.style.top = "0";
+          document.body.appendChild(area);
+          area.focus();
+          area.select();
+          area.setSelectionRange(0, 99999);
+          copiado = document.execCommand("copy");
+          document.body.removeChild(area);
+        } catch (err) {
+          copiado = false;
+        }
+      }
+
+      if (el) {
+        const htmlOrig = el.innerHTML;
+        const clsOrig = el.className;
+        el.innerHTML = `<i class="fa-solid fa-check text-[9px]"></i> Copiado`;
+        el.className = "inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-mono font-black px-1.5 py-0.5 rounded shadow-2xs transition";
+        setTimeout(() => {
+          el.innerHTML = htmlOrig;
+          el.className = clsOrig;
+        }, 1500);
+      }
+    }
+
     function renderizarBotonesVehiculosITV() {
       const cont = document.getElementById("seg-lista-vehiculos-itv");
       if (!cont) return;
@@ -15720,7 +15764,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
           : colorBase;
 
         const bastidor6 = (v.bastidor || "").toString().trim().replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase();
-        const badgeBastidor = bastidor6 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-black px-1.5 py-0.5 rounded shadow-2xs" title="Últimos 6 dígitos del bastidor (ITV)">${bastidor6}</span>` : "";
+        const badgeBastidor = bastidor6 ? `<span onclick="event.stopPropagation(); copiarBastidorITV(this, '${bastidor6}')" class="inline-flex items-center gap-1 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 border border-amber-300 text-[10px] font-mono font-black px-1.5 py-0.5 rounded shadow-2xs cursor-pointer transition" title="Toca para copiar los 6 dígitos">${bastidor6}<i class="fa-regular fa-copy text-[9px] opacity-75"></i></span>` : "";
 
         return `<button type="button" onclick="seleccionarVehiculoITV('${etiqueta.replace(/'/g, "\\'")}')" class="flex flex-col items-center justify-center gap-1.5 py-3 sm:py-2.5 px-2.5 rounded-2xl sm:rounded-xl border font-bold text-xs transition active:scale-95 text-center ${clases}">
           ${esPatinete ? `
