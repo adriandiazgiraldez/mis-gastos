@@ -3329,6 +3329,23 @@
         <input type="hidden" id="ing-mes">
         <input type="hidden" id="ing-ano">
 
+        <!-- Deslizador de Usuario (ADRIÁN / PEPI) -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Usuario *</label>
+          <input type="hidden" id="ing-usuario" value="ADRIÁN">
+          <div class="relative grid grid-cols-2 bg-slate-100 border border-slate-200 rounded-2xl p-1 select-none">
+            <div id="ing-usuario-slider" class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm border border-slate-200/80 transition-transform duration-300 ease-out"></div>
+            <button type="button" onclick="seleccionarUsuarioIngreso('ADRIÁN')" id="btn-ing-usr-adrian" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-bold text-slate-900 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/adrian.png" alt="Adrián" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+              <span>ADRIÁN</span>
+            </button>
+            <button type="button" onclick="seleccionarUsuarioIngreso('PEPI')" id="btn-ing-usr-pepi" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-semibold text-slate-500 transition">
+              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/pepi.png" alt="Pepi" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
+              <span>PEPI</span>
+            </button>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="relative">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de Ingreso *</label>
@@ -3355,23 +3372,6 @@
               </button>
             </div>
             <div id="dropdown-ing-empresas" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-slate-100"></div>
-          </div>
-        </div>
-
-        <!-- Deslizador de Usuario (ADRIÁN / PEPI) -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Usuario *</label>
-          <input type="hidden" id="ing-usuario" value="ADRIÁN">
-          <div class="relative grid grid-cols-2 bg-slate-100 border border-slate-200 rounded-2xl p-1 select-none">
-            <div id="ing-usuario-slider" class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm border border-slate-200/80 transition-transform duration-300 ease-out"></div>
-            <button type="button" onclick="seleccionarUsuarioIngreso('ADRIÁN')" id="btn-ing-usr-adrian" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-bold text-slate-900 transition">
-              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/adrian.png" alt="Adrián" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
-              <span>ADRIÁN</span>
-            </button>
-            <button type="button" onclick="seleccionarUsuarioIngreso('PEPI')" id="btn-ing-usr-pepi" class="relative z-10 flex items-center justify-center gap-2.5 py-2.5 sm:py-2 px-3 rounded-xl text-xs font-semibold text-slate-500 transition">
-              <img src="https://raw.githubusercontent.com/adriandiazgiraldez/mis-gastos/main/img/pepi.png" alt="Pepi" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full object-cover border border-slate-200 shrink-0">
-              <span>PEPI</span>
-            </button>
           </div>
         </div>
 
@@ -13833,10 +13833,10 @@ function abrirModalSelectorRapidoFecha() {
         document.getElementById("ing-tipo").value = "Nómina";
         document.getElementById("ing-empresa").value = "";
         document.getElementById("ing-cantidad").value = "";
+        document.getElementById("ing-url-icono").value = "";
         seleccionarUsuarioIngreso("ADRIÁN");
         document.getElementById("ing-fecha").value = `${yyyy}-${mm}-${dd}`;
         document.getElementById("ing-notas").value = "";
-        document.getElementById("ing-url-icono").value = "";
         document.getElementById("ing-file-pdf").value = "";
         document.getElementById("texto-ing-pdf").textContent = "Adjuntar PDF";
         actualizarFechaIngreso();
@@ -13904,6 +13904,31 @@ const MAPA_COLORES_TIPO_INGRESO = {
       aplicarPredeterminadoNominaIngreso();
     }
 
+    function obtenerFaviconEmpresaIngreso(empresa) {
+      const empUpper = (empresa || "").trim().toUpperCase();
+      if (!empUpper) return "";
+      const idxEmp = headersSeccionActual.findIndex(h => h.toLowerCase().includes("empresa"));
+      const idxFav = headersSeccionActual.findIndex(h => h.toLowerCase().includes("favicon"));
+      if (idxEmp !== -1 && idxFav !== -1) {
+        const fila = filasSeccionActual.find(f =>
+          (f[idxEmp] || "").toString().trim().toUpperCase() === empUpper &&
+          (f[idxFav] || "").toString().trim() !== ""
+        );
+        if (fila) {
+          const fav = fila[idxFav].toString().trim();
+          return fav.startsWith("url:") ? fav.slice(4) : fav;
+        }
+      }
+      return "";
+    }
+
+    function aplicarFaviconEmpresaIngreso(empresa) {
+      const inpFav = document.getElementById("ing-url-icono");
+      if (!inpFav) return;
+      const fav = obtenerFaviconEmpresaIngreso(empresa);
+      if (fav) inpFav.value = fav;
+    }
+
     function aplicarPredeterminadoNominaIngreso() {
       const tipo = quitarAcentos(document.getElementById("ing-tipo")?.value || "");
       if (tipo !== "nomina") return;
@@ -13916,6 +13941,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
         if (inputEmp) inputEmp.value = "Ayuntamiento de Huelva";
         seleccionarEtiquetaColorIngreso("azul");
       }
+      if (inputEmp) aplicarFaviconEmpresaIngreso(inputEmp.value);
     }
 
     function mostrarDropdownTiposIngreso(mostrarTodos = false) {
@@ -14017,6 +14043,7 @@ const MAPA_COLORES_TIPO_INGRESO = {
       document.getElementById("ing-empresa").value = valor;
       document.getElementById("dropdown-ing-empresas").classList.add("hidden");
       aplicarColorPorEmpresaIngreso(valor);
+      aplicarFaviconEmpresaIngreso(valor);
     }
 
     function seleccionarEtiquetaColorIngreso(color) {
